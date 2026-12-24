@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pruebas de seguridad Hermes</title>
+<meta name="claude:search" content="Informe de pruebas de seguridad de la API Hermes: revisión de vulnerabilidades en paquetes NuGet de Hermes y Krypto, y escaneo dinámico (DAST) con OWASP ZAP en modo Baseline (pasivo) y Api (activo). Explica cada alerta, su riesgo real, la corrección sugerida y lo que falta probar. Es un reporte de QA de seguridad con tarjetas de severidad y tablas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#dff1f7);--card:light-dark(#ffffff,#0b3040);--soft:light-dark(#bfdde8,#16465a);--mute:light-dark(#3b5a67,#9cc3d2);--hot:#ff2e7e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:500;line-height:1.05;margin:0}
+h2{font-size:clamp(26px,3.2vw,36px);margin-bottom:.5em}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.alt{background:var(--card)}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere;font-family:ui-monospace,Consolas,monospace;font-size:14px}
+html{scroll-padding-top:72px}.mute{color:var(--mute)}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--soft);vertical-align:top}th{font-weight:600;font-size:14px}
+pre{background:var(--card);border-radius:10px;padding:16px 18px;margin:0;font-size:13.5px;line-height:1.5}
+.alt pre{background:var(--bg)}
+.tag{display:inline-block;background:var(--hot);color:#fff;font-weight:600;padding:4px 12px;border-radius:999px;font-size:14px;margin-bottom:14px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px)}
+.copy{font:600 14px Inter,sans-serif;background:var(--ink);color:var(--bg);border:0;border-radius:8px;padding:10px 16px;min-height:44px;cursor:pointer}
+.copy:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.hero h1{font-size:clamp(30px,4.2vw,50px);max-width:20ch}
+.meta{margin:14px 0 26px;font-size:14px}
+.panels{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+.panel{background:var(--card);border-radius:12px;padding:20px 22px}
+.panel h3{font-size:20px;margin-bottom:4px}
+.panel .sub{font-size:14px;margin:0 0 16px}
+.sev{display:grid;grid-template-columns:7.5em minmax(0,1fr) 2.5em;gap:10px;align-items:center;margin:8px 0;font-size:15px}
+.sev .t{height:28px;border-radius:4px;background:var(--soft);position:relative;overflow:hidden}
+.sev .t i{position:absolute;inset:0 auto 0 0;background:var(--ink)}
+.sev.on .t i{background:var(--hot)}
+.sev b{font:500 22px "Space Grotesk",sans-serif;text-align:right}
+.sev.on b{color:var(--hot)}
+.big{font:500 clamp(48px,6vw,72px)/1 "Space Grotesk",sans-serif}
+.nav{display:flex;gap:18px;margin-top:28px;font-size:14px}.nav a{color:var(--ink);flex:none}
+@media(max-width:820px){.panels{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header class="band">
+ <div class="wrap hero">
+  <h1>Sin vulnerabilidades en los paquetes ni alertas graves en ZAP; Hermes rechazó los 252 ataques del escaneo activo</h1>
+  <p class="meta mute">API Hermes local (Development, sin datos) · OWASP ZAP 2.17.1 en Docker, modos Baseline (pasivo) y Api (activo) · auditoría de NuGet de 12 proyectos de Hermes y Krypto · 23/12/2026</p>
+  <div class="panels">
+   <div class="panel">
+    <h3>Paquetes NuGet</h3>
+    <p class="sub mute">12 proyectos, paquetes directos y transitivos</p>
+    <div class="big">0</div>
+    <p style="margin:6px 0 14px">vulnerabilidades conocidas, y 0 avisos NU1901 a NU1904 al restaurar</p>
+    <p class="mute" style="font-size:14px;margin:0">Una observación menor: una versión flotante en el proyecto de benchmarks de Krypto (sección 1).</p>
+   </div>
+   <div class="panel">
+    <h3>Escaneo ZAP · Baseline y Api</h3>
+    <p class="sub mute">Baseline: 66 reglas aprobadas · Api (repetido): 119 reglas aprobadas, 37 URL</p>
+    <div class="sev"><span>Alto</span><span class="t"><i style="width:0"></i></span><b>0</b></div>
+    <div class="sev"><span>Medio</span><span class="t"><i style="width:0"></i></span><b>0</b></div>
+    <div class="sev on"><span>Bajo</span><span class="t"><i style="width:66%"></i></span><b>2</b></div>
+    <div class="sev"><span>Informativo</span><span class="t"><i style="width:66%"></i></span><b>2</b></div>
+    <p class="mute" style="font-size:13px;margin:10px 0 0">Alertas distintas sumando ambos modos. Ninguna FAIL.</p>
+   </div>
+  </div>
+  <nav class="nav scroll"><a href="#veredicto">Veredicto</a><a href="#nuget">NuGet</a><a href="#zap">ZAP</a><a href="#alertas">Alertas explicadas</a><a href="#activo">Escaneo activo</a></nav>
+ </div>
+</header>
+
+<style>
+.verdict{background:var(--ink);color:var(--bg)}
+.verdict h2,.verdict h3{color:var(--bg)}
+.verdict code{color:inherit}
+.verdict ol{margin:0;padding-left:1.2em}.verdict li{margin-bottom:10px}
+</style>
+<section class="band verdict" id="veredicto">
+ <div class="wrap two">
+  <div>
+   <span class="tag">Aprobado · 1 corrección de robustez recomendada</span>
+   <h2>Sin hallazgos de riesgo medio o alto; los 500 ya tienen causa identificada</h2>
+   <p>Ningún paquete de Hermes ni de Krypto tiene vulnerabilidades publicadas. En el escaneo activo repetido, con el límite de solicitudes elevado, Hermes rechazó con 400 los 252 ataques sobre <code>pageSize</code> y <code>cursor</code>, y no hubo ningún 500. Los 500 de la primera corrida salen de un caso puntual: cuando la cuota está agotada y el cliente no acepta JSON (S-03).</p>
+  </div>
+  <div>
+   <h3 style="font-size:22px;margin-bottom:12px">Qué hacer</h3>
+   <ol>
+    <li><b>Desarrollo (recomendado):</b> en el rechazo por límite de solicitudes, usar <code>TryWriteAsync</code> en lugar de <code>WriteAsync</code>, para que responda 429 aunque el cliente no acepte JSON (S-03).</li>
+    <li><b>Desarrollo (opcional):</b> agregar <code>Cross-Origin-Resource-Policy: same-origin</code> (S-01) y fijar <code>BenchmarkDotNet 0.15.8</code> (N-01).</li>
+    <li><b>QA:</b> después de la corrección, comprobar que un cliente con <code>Accept: text/html</code> recibe 429 al superar la cuota.</li>
+   </ol>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="nuget">
+ <div class="wrap">
+  <h2>1. Paquetes NuGet: 12 proyectos limpios</h2>
+  <p style="max-width:70ch">El script restauró cada proyecto con la auditoría completa de NuGet (todos los niveles de severidad) y consultó la base de vulnerabilidades de nuget.org con <code>dotnet list package --vulnerable --include-transitive</code>. Esta revisión importa en Hermes porque el proyecto está configurado para que los avisos de vulnerabilidad no detengan la compilación.</p>
+  <div class="two" style="margin-top:20px">
+   <div class="scroll"><table class="stack"><thead><tr><th>Repositorio</th><th>Proyectos</th><th>Vulnerables</th><th>Avisos NU190x</th></tr></thead><tbody>
+    <tr><td>canellaAvanceHermes</td><td>8: Api, Application, Contracts, Infrastructure, sus 3 proyectos de pruebas y SmokeTests</td><td>0</td><td>0</td></tr>
+    <tr><td>canellaAvanceKrypto-develop</td><td>4: Krypto, Krypto.Tests, Krypto.PerformanceTests, Krypto.Benchmarks</td><td>0</td><td>0</td></tr>
+   </tbody></table></div>
+   <div class="panel" style="background:var(--card)">
+    <h3 style="font-size:19px;margin-bottom:8px">N-01 · Observación menor · Versión flotante</h3>
+    <p style="margin:0 0 10px"><code>Krypto.Benchmarks.csproj</code> pide <code>BenchmarkDotNet</code> con la versión <code>0.15.*</code>, que hoy se resolvió a <b>0.15.8</b>. Con una versión flotante, dos compilaciones en días distintos pueden usar paquetes diferentes. Además, es el único paquete que no sigue la gestión central de versiones que usa Hermes.</p>
+    <p class="mute" style="margin:0;font-size:14px">Riesgo bajo: solo afecta al proyecto de benchmarks, que no se despliega. Corrección: <code>Version="0.15.8"</code>.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="zap">
+ <div class="wrap two">
+  <div>
+   <h2>2. Escaneo ZAP Baseline: qué revisó</h2>
+   <p>El modo Baseline es <b>pasivo</b>: ZAP pide las páginas, observa las respuestas y aplica 68 reglas, sin enviar ningún ataque. Revisó 5 URL: la raíz del sitio (con y sin <code>/</code> final), <code>/health</code>, <code>/robots.txt</code> y <code>/sitemap.xml</code>.</p>
+   <p>Pasaron 66 reglas, entre ellas: CSP, <code>X-Content-Type-Options</code>, protección contra clickjacking, que no se filtre la versión del servidor ni mensajes de depuración, que no haya información sensible en URL ni en cabeceras, cookies seguras y que no haya redirecciones peligrosas.</p>
+  </div>
+  <div>
+   <h3 style="font-size:20px;margin-bottom:10px">Comportamientos correctos que se ven en el reporte</h3>
+   <ul style="margin:0;padding-left:1.1em">
+    <li><code>/</code>, <code>/robots.txt</code> y <code>/sitemap.xml</code> responden <b>404</b>. Como ZAP envió un token válido, la API respondió "no existe" en lugar de 401; sin token responde 401, como verificaron las pruebas de humo.</li>
+    <li>El aviso "spider error … status code 404 expected 200" solo dice que la raíz no tiene contenido. Es normal en una API sin página de inicio.</li>
+    <li>3 de los 4 endpoints que vio ZAP respondieron <code>application/problem+json</code>: los errores salen en el formato estándar de Hermes.</li>
+    <li>ZAP clasificó el 16% de las respuestas como "lentas" según su propio criterio. Es solo una estadística: no generó ninguna alerta.</li>
+   </ul>
+  </div>
+ </div>
+</section>
+
+<style>
+.alert{background:var(--card);border-radius:12px;padding:22px 24px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;margin-bottom:18px}
+.alert.low{border-left:4px solid var(--hot)}
+.alert .k{font-size:13px;font-weight:600;color:var(--mute);margin-bottom:6px}
+.alert h3{font-size:22px;margin-bottom:10px}
+.alert dl{margin:0;display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:6px 12px;font-size:15px}
+.alert dt{font-weight:600}.alert dd{margin:0}
+@media(max-width:820px){.alert{grid-template-columns:minmax(0,1fr)}.alert dl{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="alertas">
+ <div class="wrap">
+  <h2>3. Alertas del modo Baseline, explicadas</h2>
+
+  <div class="alert low">
+   <div>
+    <div class="k">S-01 · Riesgo bajo (confianza media) · ZAP 90004 · CWE-693</div>
+    <h3>Falta la cabecera Cross-Origin-Resource-Policy</h3>
+    <p style="margin-top:0">Esta cabecera le dice al navegador si otra página web, de otro dominio, puede cargar la respuesta como recurso (por ejemplo, con una etiqueta <code>&lt;img&gt;</code> o <code>&lt;script&gt;</code>). Protege contra ataques de canal lateral como Spectre, en los que una página maliciosa intenta leer memoria del navegador.</p>
+    <p style="margin-bottom:0"><b>Riesgo real para Hermes: muy bajo.</b> Hermes es una API que consume otro sistema (el API backend), no un navegador. Además, sus respuestas van cifradas y exigen un JWT. Aun así, agregarla cuesta una línea, y deja a ZAP y a futuras auditorías sin esta alerta.</p>
+   </div>
+   <div>
+    <dl>
+     <dt>Dónde</dt><dd><code>GET /health</code>, en ambos modos. Es la única respuesta 200 que vio ZAP; lo mismo aplica a los recursos <code>/v1</code>.</dd>
+     <dt>Corrección</dt><dd>En <code>SecurityRegistration.UseHermesSecurityHeaders</code>, junto a las otras cabeceras:</dd>
+    </dl>
+    <pre style="margin-top:10px"><code id="fix">headers.TryAdd("Cross-Origin-Resource-Policy", "same-origin");</code></pre>
+    <p style="margin:10px 0 0"><button class="copy" id="copyfix" type="button">Copiar línea</button> <span id="copied" class="mute" style="font-size:14px"></span></p>
+    <p class="mute" style="font-size:14px;margin:10px 0 0">Si se agrega, conviene sumar la comprobación a <code>ProblemAssert.HasSecurityHeaders</code> y a <code>SmokeAssert.HasSecurityHeaders</code>, para que las pruebas la vigilen.</p>
+   </div>
+  </div>
+
+  <div class="alert">
+   <div>
+    <div class="k">S-02 · Informativo (confianza media) · ZAP 10049 · CWE-524</div>
+    <h3>Contenido que no se guarda en caché (no-store)</h3>
+    <p style="margin-top:0">ZAP avisa de que las respuestas llevan <code>Cache-Control: no-store</code>, que impide que proxies y navegadores las guarden. Lo plantea como una oportunidad de rendimiento, por si el contenido fuera público.</p>
+    <p style="margin-bottom:0"><b>No requiere acción: es una decisión de seguridad correcta.</b> Hermes entrega datos de pases de salida y vendedores. Aunque van cifrados, no deben quedar copias en caches intermedios. Las pruebas de integración y de humo verifican a propósito que esta cabecera esté presente.</p>
+   </div>
+   <div>
+    <dl>
+     <dt>Dónde</dt><dd><code>/</code>, <code>/health</code>, <code>/robots.txt</code> y <code>/sitemap.xml</code> (4 instancias)</dd>
+     <dt>Evidencia</dt><dd><code>no-store</code></dd>
+     <dt>Decisión</dt><dd>Aceptar como comportamiento esperado. Si se quiere que ZAP deje de mostrarla, se puede marcar la regla 10049 como ignorada en una configuración de reglas.</dd>
+    </dl>
+   </div>
+  </div>
+ </div>
+</section>
+
+<style>
+.todo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.todo div{background:var(--bg);border-radius:10px;padding:16px 18px}
+.todo h3{font-size:19px;margin-bottom:8px}
+.codes{display:grid;gap:8px;margin:14px 0}
+.code{display:grid;grid-template-columns:5.5em minmax(0,1fr) 3em;gap:10px;align-items:center;font-size:14px}
+.code .t{height:22px;background:var(--soft);border-radius:4px;overflow:hidden}.code .t i{display:block;height:100%;background:var(--ink)}.code.hot .t i{background:var(--hot)}
+.code b{text-align:right}
+@media(max-width:820px){.todo{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band alt" id="activo">
+ <div class="wrap">
+  <h2>4. Escaneo activo (modo Api): 252 ataques rechazados, sin 500 ni 429</h2>
+  <div class="two">
+   <div>
+    <p style="margin-top:0">Se ejecutó dos veces. <b>La corrida válida es la segunda</b> (zap-api-20261223_1705), con <code>RateLimiting__PermitLimit=100000</code> y la API reiniciada: el <code>.env</code> cargó 7 valores y no hubo ningún 429. ZAP recorrió 37 URL y aplicó 121 reglas: <b>119 pasaron, 2 en WARN, 0 en FAIL</b>.</p>
+    <p>La consola de la API confirma cómo se defendió Hermes: <b>252 solicitudes de ataque</b> sobre <code>pageSize</code> y <code>cursor</code> (inyección SQL y de comandos, SSI, caracteres especiales, valores enormes) terminaron en <code>Request rejected with status 400 (InvalidPageRequestException)</code>. Ninguna provocó una excepción inesperada: <b>0 líneas "Unexpected"</b>. Además, por diseño, Hermes nunca pasa valores de la solicitud a SQL.</p>
+    <p style="margin-bottom:0">Las dos WARN fueron S-01 (Cross-Origin-Resource-Policy) y 4 respuestas 503 en <code>/health/ready</code> y en los recursos, que es lo esperado sin datos.</p>
+   </div>
+   <div>
+    <h3 style="font-size:19px;margin-bottom:4px">Respuestas de error, primera y segunda corrida</h3>
+    <div class="scroll"><table><thead><tr><th>Código</th><th>1.ª (límite normal)</th><th>2.ª (límite elevado)</th><th>Lectura</th></tr></thead><tbody>
+     <tr><td>500</td><td style="color:var(--hot)"><b>10</b></td><td><b>0</b></td><td>Excepción en el rechazo por cuota (S-03)</td></tr>
+     <tr><td>429</td><td style="color:var(--hot)"><b>8</b></td><td>0</td><td>Cuota agotada (S-04)</td></tr>
+     <tr><td>404</td><td>5</td><td>15</td><td>Rutas inexistentes, correcto</td></tr>
+     <tr><td>400</td><td>2</td><td>2 en el reporte · 252 en la consola</td><td>Parámetros inválidos rechazados</td></tr>
+     <tr><td>503</td><td>1</td><td>4</td><td>Sin datos publicados, esperado</td></tr>
+    </tbody></table></div>
+    <p class="mute" style="font-size:14px;margin:8px 0 0">El reporte de ZAP cuenta una instancia por URL; la consola de la API registra cada solicitud.</p>
+   </div>
+  </div>
+
+  <div class="alert low" style="margin-top:22px">
+   <div>
+    <div class="k">S-03 · Riesgo bajo · Robustez · Causa identificada</div>
+    <h3>Con la cuota agotada, un cliente que no acepta JSON recibe 500 en lugar de 429</h3>
+    <p style="margin-top:0">Los 10 500 de la primera corrida aparecieron solo mientras la cuota estaba agotada, y las mismas rutas respondieron 404 en la segunda. El rechazo por límite (<code>OnRejected</code> en <code>SecurityRegistration.cs</code>, línea 135) escribe el problema con <code>problems.WriteAsync</code>, que <b>lanza una excepción</b> cuando ningún escritor puede responder en el formato que pide el cliente; por ejemplo, con <code>Accept: text/html</code>, como envían las sondas de ZAP a <code>/actuator</code> y a las rutas de metadatos de nube. Esa excepción llega al manejador global, que responde 500.</p>
+    <p style="margin-bottom:0">El manejador general de Hermes ya evita este caso: usa <code>TryWriteAsync</code>, y su comentario lo explica ("un Accept sin JSON"). <b>Impacto:</b> no se filtra información. Pero, bajo un ataque de volumen, cada solicitud rechazada genera una excepción y una entrada de error con pila en el log, lo que agrega carga y ruido justo cuando el límite debería ser más barato.</p>
+   </div>
+   <div>
+    <dl>
+     <dt>Corrección</dt><dd><code>src/Hermes.Api/Security/SecurityRegistration.cs</code>, línea 135:</dd>
+    </dl>
+    <pre style="margin-top:10px"><code id="repro">// Antes: lanza InvalidOperationException si el cliente no acepta JSON
+await problems.WriteAsync(new ProblemDetailsContext { HttpContext = context });
+
+// Después: el 429 se mantiene aunque no se pueda escribir el cuerpo
+await problems.TryWriteAsync(new ProblemDetailsContext { HttpContext = context });</code></pre>
+    <p style="margin:10px 0 0"><button class="copy" id="copyrepro" type="button">Copiar código</button> <span id="copied2" class="mute" style="font-size:14px"></span></p>
+    <p class="mute" style="font-size:14px;margin:10px 0 0">Prueba de regresión sugerida en <code>RateLimitingTests</code>: superar la cuota con <code>Accept: text/html</code> y esperar 429 con <code>Retry-After</code>. Hoy esa prueba fallaría con 500.</p>
+   </div>
+  </div>
+
+  <div class="alert">
+   <div>
+    <div class="k">S-04 · Validez del escaneo · Resuelto en la segunda corrida</div>
+    <h3>En la primera corrida, el límite normal dejó 8 solicitudes sin evaluar</h3>
+    <p style="margin:0">La primera corrida se ejecutó con el límite de 100 por minuto, así que 8 solicitudes recibieron 429, entre ellas ataques SSI sobre <code>pageSize</code>. En la segunda, con el límite elevado y la API reiniciada, todas llegaron a Hermes y fueron rechazadas con 400.</p>
+   </div>
+   <div>
+    <p style="margin:0"><b>Restaurado:</b> la línea temporal <code>RateLimiting__PermitLimit=100000</code> se quitó del <code>.env</code> el 23/12/2026. La API vuelve al límite normal de 100 por minuto en cuanto se reinicia.</p>
+   </div>
+  </div>
+  <p class="mute" style="font-size:14px;margin:14px 0 0">Fuentes: TestResults\Seguridad\zap-baseline-20261223_1616, zap-api-20261223_1639, zap-api-20261223_1705, api-consola-zap.txt y nuget-audit-20261223_1555.</p>
+ </div>
+</section>
+
+<script>
+{
+const b=document.getElementById('copyfix'),o=document.getElementById('copied');
+b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(document.getElementById('fix').textContent);o.textContent='Copiado';}catch(e){o.textContent='Selecciona el texto y cópialo manualmente';}});
+const b2=document.getElementById('copyrepro'),o2=document.getElementById('copied2');
+b2.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(document.getElementById('repro').textContent);o2.textContent='Copiado';}catch(e){o2.textContent='Selecciona el texto y cópialo manualmente';}});
+}
+</script>
+</body>
+</html>
