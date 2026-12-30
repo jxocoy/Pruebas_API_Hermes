@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pruebas de rendimiento, carga y estrés Hermes</title>
+<meta name="claude:search" content="Informe de pruebas de rendimiento, carga, estrés, picos, resistencia y límite de solicitudes de la API Hermes (28/12/2026). Resultados por escenario, gráficas por segundo, hallazgos (falso negativo del escenario límite, techo de rendimiento, /health limitado, partición por IP) y próximos pasos. Reporte de QA con tablas y gráficas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#dff1f7);--card:light-dark(#ffffff,#0b3040);--soft:light-dark(#bfdde8,#16465a);--mute:light-dark(#3b5a67,#9cc3d2);--hot:#ff2e7e;--ok:light-dark(#0a7a4b,#5fd39b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:500;line-height:1.05;margin:0}
+h2{font-size:clamp(26px,3.2vw,36px);margin-bottom:.5em}
+h3{font-size:21px;margin:0 0 6px}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.alt{background:var(--card)}
+.scroll{overflow-x:auto}code{overflow-wrap:anywhere;font-family:ui-monospace,Consolas,monospace;font-size:14px}
+html{scroll-padding-top:72px}.mute{color:var(--mute)}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--soft);vertical-align:top}th{font-weight:600;font-size:14px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+pre{background:var(--card);border-radius:10px;padding:16px 18px;margin:0;font-size:13.5px;line-height:1.5;overflow-x:auto}
+.alt pre{background:var(--bg)}
+.tag{display:inline-block;background:var(--hot);color:#fff;font-weight:600;padding:4px 12px;border-radius:999px;font-size:14px;margin-bottom:14px}
+.pill{display:inline-block;font-weight:600;font-size:13px;padding:2px 10px;border-radius:999px;white-space:nowrap}
+.pill.ok{background:var(--ok);color:var(--card)}.pill.re{background:var(--hot);color:#fff}.pill.na{background:var(--soft);color:var(--ink)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px)}
+.hero h1{font-size:clamp(30px,4.2vw,50px);max-width:22ch}
+.meta{margin:14px 0 26px;font-size:14px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.kpi{background:var(--card);border-radius:12px;padding:18px 20px}
+.kpi b{display:block;font:500 clamp(34px,4.4vw,52px)/1 "Space Grotesk",sans-serif;margin-bottom:6px}
+.kpi span{font-size:14px;color:var(--mute)}
+.nav{display:flex;gap:18px;margin-top:28px;font-size:14px}.nav a{color:var(--ink);flex:none}
+.verdict{background:var(--ink);color:var(--bg)}.verdict h2,.verdict h3{color:var(--bg)}.verdict code{color:inherit}
+.verdict ol{margin:0;padding-left:1.2em}.verdict li{margin-bottom:10px}
+.fig{background:var(--card);border-radius:12px;padding:18px 18px 8px;margin:18px 0}
+.alt .fig{background:var(--bg)}
+.fig h3{font-size:17px}.fig p{font-size:14px;margin:0 0 8px}
+.find{border-left:4px solid var(--hot);padding:4px 0 4px 18px;margin:0 0 26px}
+.find.low{border-color:var(--soft)}
+.find h3 small{font:600 13px Inter,sans-serif;color:var(--mute);margin-left:8px}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band">
+ <div class="wrap hero">
+  <h1>Hermes atendió 6,4 millones de solicitudes con hasta 400 usuarios simultáneos y ningún error</h1>
+  <p class="meta mute">API Hermes local (Development, build Release, <b>sin datos</b>: los recursos responden 503) · herramienta <code>tests/Hermes.LoadTests</code> en el mismo equipo · 6 escenarios · 28/12/2026, 11:06 a 12:15</p>
+  <div class="kpis">
+   <div class="kpi"><b>6 de 6</b><span>escenarios aprobados; «límite» se repitió con la herramienta corregida</span></div>
+   <div class="kpi"><b>0</b><span>errores (5xx, tiempos agotados o excepciones) en 6.387.739 solicitudes</span></div>
+   <div class="kpi"><b>29 ms</b><span>p95 con 50 usuarios sostenidos durante 5 min (criterio ≤ 200 ms)</span></div>
+   <div class="kpi"><b>~2.500</b><span>solicitudes por segundo de techo, alcanzado desde 25 usuarios y estable hasta 400</span></div>
+  </div>
+  <nav class="nav scroll"><a href="#veredicto">Veredicto</a><a href="#resultados">Resultados</a><a href="#estres">Estrés</a><a href="#picos">Picos</a><a href="#resistencia">Resistencia</a><a href="#limite">Límite</a><a href="#hallazgos">Hallazgos</a><a href="#siguiente">Próximos pasos</a></nav>
+ </div>
+</header>
+
+<section class="band verdict" id="veredicto">
+ <div class="wrap two">
+  <div>
+   <span class="tag">Aprobado en modo sin datos · 6 de 6 escenarios</span>
+   <h2>Estable, sin errores y sin fugas de memoria, pero la medición todavía no representa producción</h2>
+  </div>
+  <div>
+   <ol>
+    <li><b>Sin errores en ningún escenario.</b> Ni con 400 usuarios ni en el pico de 300 hubo errores, tiempos agotados ni respuestas 5xx inesperadas, y la API se recuperó siempre en segundos.</li>
+    <li><b>Memoria estable.</b> En 30 minutos de carga continua la API terminó con menos memoria de la que empezó: 96 MB al inicio, 94 MB al final y un máximo de 107 MB.</li>
+    <li><b>Límite de solicitudes correcto.</b> La API cortó exactamente en 100 solicitudes, respondió 429 con <code>Retry-After</code> en 2,2 ms (p95) y no tuvo errores. La primera corrida (12:00) salió «Fallida» por un falso negativo de la herramienta; la repetición de las 12:13, con la herramienta corregida, quedó aprobada.</li>
+    <li><b>Lo que falta.</b> Sin datos, cada solicitud a <code>/v1</code> termina en un 503, sin leer una página ni cifrarla con Krypto. Además, la herramienta compartió el equipo con la API. Las cifras son una línea base del camino corto, no la capacidad real.</li>
+   </ol>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="resultados">
+ <div class="wrap">
+  <h2>Resultados por escenario</h2>
+  <p class="mute">Latencias de los recursos <code>/v1/exit-passes</code> y <code>/v1/sellers</code> en la etapa medida (sin calentamiento). Mezcla: 40 % exit-passes, 40 % sellers y 20 % <code>/health</code>, con JWT válido y <code>pageSize=100</code>.</p>
+  <div class="scroll">
+  <table class="stack">
+   <thead><tr><th>Escenario</th><th>Resultado</th><th>Usuarios</th><th class="n">Solicitudes</th><th class="n">Sol./s</th><th class="n">p50</th><th class="n">p95</th><th class="n">p99</th><th class="n">Máx.</th><th class="n">Errores</th><th>Criterio principal</th></tr></thead>
+   <tbody>
+    <tr><td><b>Rendimiento</b><br><span class="mute">11:06 · 1 min</span></td><td><span class="pill ok">Aprobada</span></td><td>1</td><td class="n">21.722</td><td class="n">362</td><td class="n">2,9</td><td class="n">4,2</td><td class="n">4,9</td><td class="n">13,1</td><td class="n">0</td><td>p95 ≤ 50 ms</td></tr>
+    <tr><td><b>Carga</b><br><span class="mute">11:08 · 5 min</span></td><td><span class="pill ok">Aprobada</span></td><td>50</td><td class="n">740.615</td><td class="n">2.469</td><td class="n">20,9</td><td class="n">29,1</td><td class="n">34,0</td><td class="n">60,6</td><td class="n">0</td><td>p95 ≤ 200 · p99 ≤ 500 ms · errores ≤ 1 %</td></tr>
+    <tr><td><b>Estrés</b><br><span class="mute">11:14 · 7 min</span></td><td><span class="pill ok">Aprobada</span></td><td>25 → 400 → 10</td><td class="n">1.006.720</td><td class="n">2.582 máx.</td><td class="n">165</td><td class="n">209</td><td class="n">239</td><td class="n">1.227,5</td><td class="n">0</td><td>Recuperación: p95 8,7 ms, 0 errores</td></tr>
+    <tr><td><b>Picos</b><br><span class="mute">11:22 · 2,3 min</span></td><td><span class="pill ok">Aprobada</span></td><td>5 → 300 → 5</td><td class="n">272.205</td><td class="n">2.713 en pico</td><td class="n">112</td><td class="n">135</td><td class="n">150</td><td class="n">259,1</td><td class="n">0</td><td>Errores en pico ≤ 1 % · recuperación p95 3,8 ms</td></tr>
+    <tr><td><b>Resistencia</b><br><span class="mute">11:24 · 30 min</span></td><td><span class="pill ok">Aprobada</span></td><td>20</td><td class="n">4.183.321</td><td class="n">2.324</td><td class="n">8,8–9,3</td><td class="n">15,4 peor</td><td class="n">19,3 peor</td><td class="n">196,5</td><td class="n">0</td><td>Última ventana 15,2 ms vs primera 14,7 ms</td></tr>
+    <tr><td><b>Límite</b><br><span class="mute">12:13 · 30 s + espera</span></td><td><span class="pill ok">Aprobada</span></td><td>1 sin pausa</td><td class="n">20.551</td><td class="n">685</td><td class="n" colspan="2">429: p95 2,2</td><td class="n">429: 2,6</td><td class="n">5,7</td><td class="n">0</td><td>429 con Retry-After: 20.453 de 20.453 · /health 200 al terminar</td></tr>
+   </tbody>
+  </table>
+  </div>
+  <p class="mute" style="font-size:14px">Latencias en ms. En estrés y picos, p50, p95, p99 y máximo corresponden a la etapa de 400 usuarios y al pico de 300; el máximo de estrés (1.227,5 ms) ocurrió con 300 usuarios (hallazgo O-03). En resistencia, solicitudes y sol./s suman las 6 ventanas de 5 minutos. Se excluyen dos corridas: la de rendimiento de las 10:54 quedó <span class="pill na">Inválida</span> (se hizo antes de reiniciar la API con el límite elevado y recibió 4.053 respuestas 429), y la de límite de las 12:00 quedó <span class="pill na">Fallida</span> por el falso negativo C-01. En límite, las latencias son de las respuestas 429.</p>
+ </div>
+</section>
+
+<section class="band alt" id="estres">
+ <div class="wrap">
+  <h2>Estrés: el rendimiento se estabiliza y la latencia crece de forma pareja</h2>
+  <div class="two">
+   <p>Desde 25 usuarios la API ya entregaba unas 2.400 solicitudes por segundo, y con 400 seguía entregando la misma cantidad. Al no aumentar las solicitudes por segundo, cada usuario adicional solo espera más: la latencia promedio coincide con usuarios ÷ rendimiento (400 ÷ 2.381 ≈ 168 ms, frente a un p50 de 165 ms). Es el comportamiento esperado de un sistema saturado que no pierde solicitudes.</p>
+   <p>No se llegó al punto de quiebre definido (p95 &gt; 1 s o errores &gt; 5 %). Con 400 usuarios, el p95 fue de 209 ms y no hubo errores. Al bajar a 10 usuarios, el p95 de la etapa de recuperación regresó a 8,7 ms.</p>
+  </div>
+  <div class="fig"><h3>Solicitudes por segundo</h3><p class="mute">Franjas: usuarios simultáneos de cada escalón de 60 s.</p><svg viewBox="0 0 760 230" role="img" aria-label="Estrés: solicitudes por segundo" style="width:100%;height:auto;display:block"><rect x="56.0" y="30" width="98.8" height="160" fill="var(--soft)" opacity=".45"/><text x="105.4" y="44" text-anchor="middle" font-size="12" fill="var(--mute)">25</text><text x="204.2" y="44" text-anchor="middle" font-size="12" fill="var(--mute)">50</text><rect x="253.6" y="30" width="98.8" height="160" fill="var(--soft)" opacity=".45"/><text x="303.0" y="44" text-anchor="middle" font-size="12" fill="var(--mute)">100</text><text x="401.8" y="44" text-anchor="middle" font-size="12" fill="var(--mute)">200</text><rect x="451.2" y="30" width="98.8" height="160" fill="var(--soft)" opacity=".45"/><text x="500.6" y="44" text-anchor="middle" font-size="12" fill="var(--mute)">300</text><text x="599.4" y="44" text-anchor="middle" font-size="12" fill="var(--mute)">400</text><rect x="648.8" y="30" width="97.2" height="160" fill="var(--soft)" opacity=".45"/><text x="697.4" y="44" text-anchor="middle" font-size="12" fill="var(--mute)">10 (recup.)</text><line x1="56" x2="746" y1="190.0" y2="190.0" stroke="var(--soft)"/><text x="48" y="194.0" text-anchor="end" font-size="12" fill="var(--mute)">0</text><line x1="56" x2="746" y1="136.7" y2="136.7" stroke="var(--soft)"/><text x="48" y="140.7" text-anchor="end" font-size="12" fill="var(--mute)">1.000</text><line x1="56" x2="746" y1="83.3" y2="83.3" stroke="var(--soft)"/><text x="48" y="87.3" text-anchor="end" font-size="12" fill="var(--mute)">2.000</text><line x1="56" x2="746" y1="30.0" y2="30.0" stroke="var(--soft)"/><text x="48" y="34.0" text-anchor="end" font-size="12" fill="var(--mute)">3.000</text><text x="56.0" y="210" text-anchor="middle" font-size="12" fill="var(--mute)">0</text><text x="171.3" y="210" text-anchor="middle" font-size="12" fill="var(--mute)">70</text><text x="286.5" y="210" text-anchor="middle" font-size="12" fill="var(--mute)">140</text><text x="401.8" y="210" text-anchor="middle" font-size="12" fill="var(--mute)">210</text><text x="517.1" y="210" text-anchor="middle" font-size="12" fill="var(--mute)">280</text><text x="632.4" y="210" text-anchor="middle" font-size="12" fill="var(--mute)">350</text><text x="746" y="228" text-anchor="end" font-size="11" fill="var(--mute)">segundos</text><text x="56" y="14" font-size="12" fill="var(--mute)">solicitudes por segundo</text><polyline points="56.0,51.3 57.6,63.7 59.3,66.1 60.9,60.2 62.6,68.8 64.2,62.3 65.9,59.3 67.5,61.3 69.2,61.9 70.8,60.8 72.5,64.7 74.1,60.0 75.8,58.5 77.4,63.6 79.1,58.5 80.7,61.8 82.3,63.7 84.0,73.0 85.6,67.7 87.3,69.7 88.9,61.3 90.6,61.8 92.2,59.5 93.9,70.3 95.5,60.5 97.2,73.9 98.8,75.1 100.5,71.7 102.1,69.1 103.8,72.1 105.4,61.1 107.1,62.9 108.7,58.7 110.3,62.6 112.0,68.0 113.6,64.7 115.3,61.8 116.9,75.0 118.6,70.7 120.2,64.2 121.9,73.1 123.5,63.6 125.2,60.1 126.8,60.5 128.5,56.0 130.1,59.0 131.8,60.8 133.4,58.0 135.0,57.6 136.7,60.0 138.3,59.3 140.0,59.8 141.6,70.6 143.3,62.6 144.9,61.0 146.6,65.5 148.2,67.1 149.9,62.6 151.5,67.0 153.2,62.4 154.8,67.2 156.5,65.9 158.1,66.5 159.7,58.5 161.4,61.1 163.0,58.2 164.7,57.0 166.3,65.8 168.0,62.6 169.6,57.4 171.3,59.2 172.9,60.9 174.6,56.2 176.2,67.9 177.9,61.3 179.5,56.2 181.2,55.5 182.8,57.8 184.4,57.2 186.1,60.7 187.7,56.8 189.4,59.9 191.0,55.9 192.7,56.9 194.3,60.1 196.0,72.5 197.6,58.3 199.3,67.9 200.9,57.9 202.6,58.7 204.2,56.4 205.9,56.8 207.5,55.2 209.2,66.7 210.8,56.9 212.4,59.7 214.1,70.2 215.7,66.2 217.4,56.2 219.0,57.5 220.7,56.6 222.3,59.2 224.0,55.7 225.6,57.7 227.3,54.7 228.9,54.9 230.6,56.0 232.2,64.7 233.9,68.8 235.5,60.1 237.1,66.8 238.8,82.1 240.4,65.2 242.1,65.2 243.7,79.8 245.4,81.3 247.0,76.7 248.7,76.1 250.3,60.1 252.0,71.4 253.6,85.5 255.3,60.8 256.9,57.9 258.6,53.7 260.2,58.9 261.8,58.5 263.5,55.6 265.1,56.2 266.8,55.3 268.4,52.0 270.1,48.9 271.7,62.9 273.4,63.1 275.0,55.9 276.7,48.2 278.3,53.7 280.0,50.7 281.6,50.4 283.3,48.7 284.9,53.1 286.5,55.5 288.2,61.1 289.8,58.8 291.5,69.0 293.1,61.8 294.8,61.3 296.4,61.3 298.1,61.9 299.7,58.1 301.4,59.8 303.0,53.3 304.7,54.4 306.3,73.8 308.0,66.2 309.6,61.5 311.3,60.9 312.9,51.7 314.5,55.1 316.2,60.0 317.8,63.9 319.5,51.2 321.1,51.2 322.8,47.7 324.4,59.5 326.1,52.6 327.7,49.0 329.4,55.5 331.0,61.5 332.7,50.6 334.3,52.5 336.0,50.6 337.6,53.3 339.2,50.0 340.9,49.1 342.5,47.4 344.2,54.9 345.8,56.1 347.5,51.5 349.1,56.2 350.8,61.5 352.4,78.1 354.1,52.0 355.7,59.9 357.4,49.6 359.0,51.2 360.7,56.5 362.3,51.3 363.9,54.2 365.6,50.5 367.2,53.0 368.9,63.9 370.5,57.4 372.2,55.4 373.8,46.6 375.5,52.1 377.1,48.6 378.8,48.0 380.4,47.4 382.1,48.8 383.7,53.3 385.4,50.1 387.0,57.2 388.6,56.3 390.3,52.5 391.9,49.3 393.6,49.6 395.2,49.1 396.9,56.2 398.5,55.6 400.2,54.7 401.8,47.8 403.5,48.0 405.1,50.6 406.8,52.9 408.4,55.1 410.1,54.5 411.7,51.8 413.4,48.9 415.0,45.9 416.6,48.0 418.3,47.4 419.9,47.2 421.6,47.6 423.2,50.7 424.9,48.3 426.5,50.9 428.2,54.5 429.8,52.6 431.5,48.5 433.1,51.5 434.8,47.9 436.4,49.5 438.1,53.0 439.7,47.3 441.3,47.5 443.0,50.9 444.6,50.5 446.3,56.4 447.9,57.9 449.6,63.3 451.2,93.8 452.9,67.1 454.5,62.5 456.2,157.9 457.8,171.6 459.5,166.4 461.1,148.7 462.8,59.7 464.4,54.0 466.0,61.8 467.7,58.2 469.3,57.6 471.0,55.6 472.6,55.0 474.3,52.9 475.9,56.0 477.6,45.4 479.2,50.2 480.9,55.8 482.5,51.8 484.2,54.7 485.8,59.5 487.5,57.7 489.1,53.7 490.7,54.6 492.4,51.3 494.0,52.3 495.7,56.1 497.3,56.9 499.0,52.8 500.6,53.7 502.3,56.2 503.9,57.8 505.6,65.0 507.2,51.1 508.9,55.7 510.5,54.7 512.2,53.3 513.8,55.2 515.5,58.3 517.1,54.1 518.7,55.5 520.4,52.9 522.0,55.9 523.7,55.9 525.3,55.4 527.0,47.7 528.6,53.6 530.3,54.0 531.9,45.3 533.6,51.7 535.2,54.9 536.9,51.7 538.5,50.8 540.2,48.2 541.8,52.1 543.4,62.7 545.1,59.4 546.7,59.2 548.4,51.8 550.0,92.6 551.7,68.2 553.3,76.1 555.0,78.4 556.6,64.4 558.3,92.1 559.9,91.3 561.6,77.7 563.2,84.6 564.9,72.0 566.5,58.4 568.1,65.3 569.8,61.4 571.4,56.0 573.1,57.1 574.7,62.4 576.4,56.3 578.0,59.4 579.7,58.6 581.3,68.3 583.0,60.1 584.6,67.1 586.3,63.7 587.9,52.2 589.6,54.4 591.2,61.6 592.8,56.9 594.5,59.8 596.1,63.5 597.8,52.5 599.4,53.5 601.1,62.3 602.7,56.6 604.4,52.3 606.0,54.9 607.7,60.0 609.3,56.8 611.0,62.2 612.6,66.9 614.3,69.0 615.9,73.4 617.6,71.0 619.2,78.2 620.8,74.9 622.5,66.9 624.1,71.4 625.8,63.9 627.4,62.0 629.1,48.9 630.7,53.7 632.4,50.9 634.0,57.1 635.7,50.7 637.3,48.0 639.0,52.3 640.6,56.3 642.3,50.7 643.9,58.1 645.5,56.5 647.2,55.5 648.8,71.1 650.5,63.7 652.1,66.8 653.8,74.1 655.4,75.7 657.1,65.3 658.7,72.0 660.4,73.1 662.0,68.1 663.7,65.5 665.3,68.3 667.0,71.7 668.6,66.3 670.2,64.6 671.9,71.2 673.5,78.1 675.2,68.4 676.8,66.1 678.5,64.7 680.1,64.2 681.8,63.9 683.4,64.8 685.1,63.1 686.7,66.3 688.4,71.5 690.0,77.0 691.7,76.4 693.3,67.3 694.9,68.4 696.6,81.8 698.2,65.5 699.9,64.9 701.5,63.0 703.2,78.7 704.8,79.6 706.5,83.4 708.1,90.5 709.8,92.0 711.4,84.9 713.1,86.9 714.7,76.5 716.4,82.4 718.0,75.5 719.7,80.2 721.3,75.4 722.9,75.5 724.6,73.7 726.2,83.0 727.9,83.7 729.5,74.4 731.2,80.0 732.8,83.1 734.5,97.6 736.1,80.7 737.8,83.5 739.4,76.6 741.1,73.5 742.7,81.6 744.4,82.5 746.0,93.0" fill="none" stroke="var(--ink)" stroke-width="1.8" stroke-linejoin="round"/></svg></div>
+  <div class="fig"><h3>Latencia promedio por segundo (ms)</h3><p class="mute">El salto en el escalón de 300 usuarios es una pausa de unos 5 segundos (hallazgo O-03).</p><svg viewBox="0 0 760 230" role="img" aria-label="Estrés: latencia promedio" style="width:100%;height:auto;display:block"><rect x="56.0" y="30" width="98.8" height="160" fill="var(--soft)" opacity=".45"/><text x="105.4" y="44" text-anchor="middle" font-size="12" fill="var(--mute)">25</text><text x="204.2" y="44" text-anchor="middle" font-size="12" fill="var(--mute)">50</text><rect x="253.6" y="30" width="98.8" height="160" fill="var(--soft)" opacity=".45"/><text x="303.0" y="44" text-anchor="middle" font-size="12" fill="var(--mute)">100</text><text x="401.8" y="44" text-anchor="middle" font-size="12" fill="var(--mute)">200</text><rect x="451.2" y="30" width="98.8" height="160" fill="var(--soft)" opacity=".45"/><text x="500.6" y="44" text-anchor="middle" font-size="12" fill="var(--mute)">300</text><text x="599.4" y="44" text-anchor="middle" font-size="12" fill="var(--mute)">400</text><rect x="648.8" y="30" width="97.2" height="160" fill="var(--soft)" opacity=".45"/><text x="697.4" y="44" text-anchor="middle" font-size="12" fill="var(--mute)">10 (recup.)</text><line x1="56" x2="746" y1="190.0" y2="190.0" stroke="var(--soft)"/><text x="48" y="194.0" text-anchor="end" font-size="12" fill="var(--mute)">0</text><line x1="56" x2="746" y1="150.0" y2="150.0" stroke="var(--soft)"/><text x="48" y="154.0" text-anchor="end" font-size="12" fill="var(--mute)">200</text><line x1="56" x2="746" y1="110.0" y2="110.0" stroke="var(--soft)"/><text x="48" y="114.0" text-anchor="end" font-size="12" fill="var(--mute)">400</text><line x1="56" x2="746" y1="70.0" y2="70.0" stroke="var(--soft)"/><text x="48" y="74.0" text-anchor="end" font-size="12" fill="var(--mute)">600</text><line x1="56" x2="746" y1="30.0" y2="30.0" stroke="var(--soft)"/><text x="48" y="34.0" text-anchor="end" font-size="12" fill="var(--mute)">800</text><text x="56.0" y="210" text-anchor="middle" font-size="12" fill="var(--mute)">0</text><text x="171.3" y="210" text-anchor="middle" font-size="12" fill="var(--mute)">70</text><text x="286.5" y="210" text-anchor="middle" font-size="12" fill="var(--mute)">140</text><text x="401.8" y="210" text-anchor="middle" font-size="12" fill="var(--mute)">210</text><text x="517.1" y="210" text-anchor="middle" font-size="12" fill="var(--mute)">280</text><text x="632.4" y="210" text-anchor="middle" font-size="12" fill="var(--mute)">350</text><text x="746" y="228" text-anchor="end" font-size="11" fill="var(--mute)">segundos</text><text x="56" y="14" font-size="12" fill="var(--mute)">latencia promedio (ms)</text><polyline points="56.0,188.1 57.6,187.9 59.3,187.8 60.9,187.9 62.6,187.8 64.2,187.9 65.9,188.0 67.5,187.9 69.2,187.9 70.8,187.9 72.5,187.9 74.1,187.9 75.8,188.0 77.4,187.9 79.1,188.0 80.7,187.9 82.3,187.9 84.0,187.7 85.6,187.8 87.3,187.8 88.9,187.9 90.6,187.9 92.2,188.0 93.9,187.8 95.5,187.9 97.2,187.7 98.8,187.7 100.5,187.7 102.1,187.8 103.8,187.7 105.4,187.9 107.1,187.9 108.7,188.0 110.3,187.9 112.0,187.8 113.6,187.9 115.3,187.9 116.9,187.7 118.6,187.8 120.2,187.9 121.9,187.7 123.5,187.9 125.2,187.9 126.8,187.9 128.5,188.0 130.1,188.0 131.8,187.9 133.4,188.0 135.0,188.0 136.7,187.9 138.3,188.0 140.0,188.0 141.6,187.8 143.3,187.9 144.9,187.9 146.6,187.9 148.2,187.8 149.9,187.9 151.5,187.9 153.2,187.9 154.8,185.8 156.5,185.7 158.1,185.7 159.7,185.9 161.4,185.9 163.0,185.9 164.7,186.0 166.3,185.7 168.0,185.8 169.6,186.0 171.3,185.9 172.9,185.9 174.6,186.0 176.2,185.6 177.9,185.9 179.5,186.0 181.2,186.0 182.8,186.0 184.4,186.0 186.1,185.9 187.7,186.0 189.4,185.9 191.0,186.0 192.7,186.0 194.3,185.9 196.0,185.5 197.6,185.9 199.3,185.6 200.9,186.0 202.6,185.9 204.2,186.0 205.9,186.0 207.5,186.0 209.2,185.7 210.8,186.0 212.4,185.9 214.1,185.5 215.7,185.7 217.4,186.0 219.0,186.0 220.7,186.0 222.3,185.9 224.0,186.0 225.6,186.0 227.3,186.1 228.9,186.0 230.6,186.0 232.2,185.7 233.9,185.6 235.5,185.9 237.1,185.7 238.8,185.1 240.4,185.7 242.1,185.7 243.7,185.2 245.4,185.1 247.0,185.3 248.7,185.3 250.3,185.9 252.0,185.5 253.6,180.4 255.3,181.7 256.9,182.0 258.6,182.1 260.2,181.9 261.8,181.9 263.5,182.0 265.1,182.0 266.8,182.1 268.4,182.3 270.1,182.5 271.7,181.6 273.4,181.6 275.0,182.0 276.7,182.5 278.3,182.2 280.0,182.3 281.6,182.4 283.3,182.5 284.9,182.3 286.5,182.0 288.2,181.7 289.8,181.9 291.5,181.1 293.1,181.7 294.8,181.7 296.4,181.7 298.1,181.7 299.7,181.9 301.4,181.8 303.0,182.2 304.7,182.1 306.3,180.9 308.0,181.3 309.6,181.7 311.3,181.7 312.9,182.3 314.5,182.1 316.2,181.8 317.8,181.6 319.5,182.3 321.1,182.3 322.8,182.5 324.4,181.9 326.1,182.2 327.7,182.5 329.4,182.0 331.0,181.7 332.7,182.3 334.3,182.3 336.0,182.4 337.6,182.2 339.2,182.4 340.9,182.5 342.5,182.5 344.2,182.2 345.8,182.0 347.5,182.3 349.1,182.0 350.8,181.7 352.4,172.5 354.1,174.7 355.7,173.8 357.4,174.9 359.0,174.4 360.7,174.0 362.3,174.8 363.9,174.2 365.6,174.6 367.2,174.5 368.9,173.3 370.5,173.8 372.2,174.3 373.8,174.8 375.5,174.9 377.1,174.8 378.8,174.8 380.4,175.0 382.1,174.9 383.7,174.6 385.4,174.6 387.0,174.1 388.6,174.1 390.3,174.5 391.9,174.8 393.6,174.9 395.2,174.7 396.9,174.1 398.5,174.2 400.2,174.2 401.8,175.0 403.5,174.9 405.1,174.8 406.8,174.4 408.4,174.2 410.1,174.3 411.7,174.6 413.4,174.9 415.0,175.1 416.6,175.2 418.3,174.9 419.9,175.0 421.6,174.9 423.2,174.9 424.9,175.0 426.5,174.6 428.2,174.1 429.8,174.6 431.5,174.9 433.1,174.5 434.8,175.0 436.4,174.8 438.1,174.4 439.7,174.9 441.3,175.1 443.0,174.9 444.6,174.5 446.3,173.9 447.9,174.0 449.6,173.3 451.2,161.0 452.9,163.8 454.5,165.4 456.2,97.4 457.8,72.9 459.5,49.6 461.1,89.1 462.8,163.8 464.4,165.9 466.0,165.0 467.7,165.5 469.3,166.4 471.0,165.9 472.6,166.7 474.3,166.4 475.9,166.7 477.6,167.3 479.2,166.8 480.9,166.6 482.5,166.7 484.2,166.5 485.8,165.3 487.5,166.0 489.1,166.3 490.7,166.3 492.4,166.8 494.0,166.6 495.7,166.4 497.3,165.8 499.0,166.8 500.6,166.8 502.3,166.2 503.9,165.7 505.6,164.5 507.2,166.6 508.9,166.1 510.5,166.4 512.2,166.5 513.8,166.7 515.5,165.7 517.1,166.7 518.7,166.5 520.4,166.3 522.0,165.9 523.7,166.4 525.3,165.9 527.0,167.4 528.6,166.6 530.3,167.0 531.9,167.2 533.6,167.3 535.2,166.1 536.9,167.0 538.5,167.2 540.2,167.1 541.8,167.1 543.4,164.9 545.1,165.5 546.7,165.9 548.4,166.6 550.0,155.4 551.7,153.5 553.3,153.4 555.0,152.8 556.6,154.7 558.3,146.9 559.9,145.9 561.6,152.5 563.2,149.4 564.9,154.1 566.5,157.3 568.1,156.7 569.8,156.4 571.4,157.9 573.1,157.7 574.7,157.3 576.4,157.4 578.0,157.4 579.7,157.9 581.3,154.9 583.0,156.0 584.6,156.8 586.3,156.0 587.9,158.3 589.6,158.9 591.2,156.3 592.8,158.0 594.5,157.9 596.1,155.9 597.8,158.9 599.4,158.5 601.1,156.5 602.7,158.3 604.4,158.6 606.0,158.9 607.7,157.1 609.3,158.6 611.0,156.0 612.6,155.5 614.3,155.0 615.9,153.6 617.6,153.6 619.2,153.2 620.8,153.3 622.5,153.4 624.1,154.0 625.8,157.2 627.4,156.4 629.1,159.3 630.7,158.4 632.4,159.6 634.0,158.4 635.7,159.0 637.3,159.8 639.0,159.1 640.6,158.4 642.3,158.9 643.9,157.4 645.5,159.2 647.2,157.9 648.8,181.9 650.5,189.2 652.1,189.1 653.8,189.1 655.4,189.1 657.1,189.1 658.7,189.1 660.4,189.1 662.0,189.1 663.7,189.1 665.3,189.1 667.0,189.1 668.6,189.1 670.2,189.1 671.9,189.1 673.5,189.0 675.2,189.1 676.8,189.1 678.5,189.2 680.1,189.2 681.8,189.2 683.4,189.1 685.1,189.2 686.7,189.1 688.4,189.1 690.0,189.1 691.7,189.1 693.3,189.1 694.9,189.1 696.6,189.0 698.2,189.1 699.9,189.1 701.5,189.2 703.2,189.0 704.8,189.0 706.5,189.0 708.1,188.9 709.8,188.9 711.4,189.0 713.1,189.0 714.7,189.1 716.4,189.0 718.0,189.1 719.7,189.0 721.3,189.1 722.9,189.1 724.6,189.1 726.2,189.0 727.9,189.0 729.5,189.1 731.2,189.0 732.8,189.0 734.5,188.8 736.1,189.0 737.8,189.0 739.4,189.1 741.1,189.1 742.7,189.0 744.4,189.0 746.0,188.9" fill="none" stroke="var(--hot)" stroke-width="1.8" stroke-linejoin="round"/></svg></div>
+ </div>
+</section>
+
+<section class="band" id="picos">
+ <div class="wrap two">
+  <div>
+   <h2>Picos: absorbe 60 veces más usuarios en un instante</h2>
+   <p>Con 5 usuarios, el p95 era de 3,9 ms. Al saltar de golpe a 300, la API respondió 2.713 solicitudes por segundo con un p95 de 135 ms y ningún error. En cuanto el pico terminó volvió a 3,8 ms, sin arrastre.</p>
+   <p class="mute">Memoria de la API: 102 MB al inicio, 119 MB como máximo durante el pico y 97 MB al final.</p>
+  </div>
+  <div class="fig"><h3>Latencia promedio por segundo (ms)</h3><svg viewBox="0 0 520 230" role="img" aria-label="Picos: latencia promedio" style="width:100%;height:auto;display:block"><rect x="56.0" y="30" width="194.2" height="160" fill="var(--soft)" opacity=".45"/><text x="153.1" y="44" text-anchor="middle" font-size="12" fill="var(--mute)">5 usuarios</text><text x="282.6" y="44" text-anchor="middle" font-size="12" fill="var(--mute)">300</text><rect x="315.0" y="30" width="191.0" height="160" fill="var(--soft)" opacity=".45"/><text x="410.5" y="44" text-anchor="middle" font-size="12" fill="var(--mute)">5 usuarios</text><line x1="56" x2="506" y1="190.0" y2="190.0" stroke="var(--soft)"/><text x="48" y="194.0" text-anchor="end" font-size="12" fill="var(--mute)">0</text><line x1="56" x2="506" y1="110.0" y2="110.0" stroke="var(--soft)"/><text x="48" y="114.0" text-anchor="end" font-size="12" fill="var(--mute)">100</text><line x1="56" x2="506" y1="30.0" y2="30.0" stroke="var(--soft)"/><text x="48" y="34.0" text-anchor="end" font-size="12" fill="var(--mute)">200</text><text x="56.0" y="210" text-anchor="middle" font-size="12" fill="var(--mute)">0</text><text x="120.7" y="210" text-anchor="middle" font-size="12" fill="var(--mute)">20</text><text x="185.5" y="210" text-anchor="middle" font-size="12" fill="var(--mute)">40</text><text x="250.2" y="210" text-anchor="middle" font-size="12" fill="var(--mute)">60</text><text x="315.0" y="210" text-anchor="middle" font-size="12" fill="var(--mute)">80</text><text x="379.7" y="210" text-anchor="middle" font-size="12" fill="var(--mute)">100</text><text x="444.5" y="210" text-anchor="middle" font-size="12" fill="var(--mute)">120</text><text x="506" y="228" text-anchor="end" font-size="11" fill="var(--mute)">segundos</text><text x="56" y="14" font-size="12" fill="var(--mute)">latencia promedio (ms)</text><polyline points="56.0,187.5 59.2,187.6 62.5,187.7 65.7,187.6 68.9,187.6 72.2,187.7 75.4,187.7 78.7,187.7 81.9,187.7 85.1,187.7 88.4,187.7 91.6,187.6 94.8,187.7 98.1,187.8 101.3,187.8 104.6,187.7 107.8,187.9 111.0,187.8 114.3,187.8 117.5,187.8 120.7,187.8 124.0,187.8 127.2,187.9 130.5,187.8 133.7,187.8 136.9,187.8 140.2,187.8 143.4,187.8 146.6,187.8 149.9,187.9 153.1,187.8 156.4,187.8 159.6,187.8 162.8,187.8 166.1,187.8 169.3,187.8 172.5,187.8 175.8,187.8 179.0,187.8 182.3,187.8 185.5,187.8 188.7,187.8 192.0,187.8 195.2,187.8 198.4,187.8 201.7,187.8 204.9,187.8 208.2,187.7 211.4,187.8 214.6,187.8 217.9,187.8 221.1,187.8 224.3,187.8 227.6,187.9 230.8,187.9 234.1,187.9 237.3,187.9 240.5,187.9 243.8,187.8 247.0,187.8 250.2,96.3 253.5,108.2 256.7,100.8 260.0,101.3 263.2,104.9 266.4,103.8 269.7,104.9 272.9,99.8 276.1,104.6 279.4,96.9 282.6,93.4 285.9,101.0 289.1,104.2 292.3,102.4 295.6,103.8 298.8,103.2 302.0,102.5 305.3,103.9 308.5,99.1 311.8,102.3 315.0,178.7 318.2,187.8 321.5,187.8 324.7,187.8 327.9,187.8 331.2,187.6 334.4,187.8 337.7,187.8 340.9,187.9 344.1,187.8 347.4,187.8 350.6,187.8 353.8,187.8 357.1,187.8 360.3,187.8 363.6,187.8 366.8,187.8 370.0,187.8 373.3,187.8 376.5,187.8 379.7,187.8 383.0,187.8 386.2,187.8 389.5,187.8 392.7,187.8 395.9,187.8 399.2,187.8 402.4,187.8 405.6,187.8 408.9,187.8 412.1,187.8 415.4,187.8 418.6,187.9 421.8,187.8 425.1,187.7 428.3,187.8 431.5,187.9 434.8,187.8 438.0,187.8 441.3,187.8 444.5,187.8 447.7,187.8 451.0,187.8 454.2,187.8 457.4,187.8 460.7,187.8 463.9,187.8 467.2,187.8 470.4,187.8 473.6,187.8 476.9,187.8 480.1,187.8 483.3,187.8 486.6,187.8 489.8,187.8 493.1,187.7 496.3,187.8 499.5,187.8 502.8,187.8 506.0,187.8" fill="none" stroke="var(--hot)" stroke-width="1.8" stroke-linejoin="round"/></svg></div>
+ </div>
+</section>
+
+<section class="band alt" id="resistencia">
+ <div class="wrap">
+  <h2>Resistencia: 30 minutos sin degradación ni crecimiento de memoria</h2>
+  <p>Seis ventanas de 5 minutos con 20 usuarios: el p95 osciló entre 14,5 y 15,4 ms, y la última ventana quedó apenas 0,5 ms por encima de la primera (el límite era 22,1 ms). La memoria de la API se mantuvo entre 94 y 107 MB y terminó por debajo de donde empezó, así que no hay señales de fuga. La CPU de la API promedió 16 % del equipo.</p>
+  <div class="two">
+   <div class="fig"><h3>Latencia promedio por minuto (ms)</h3><svg viewBox="0 0 520 230" role="img" aria-label="Resistencia: latencia promedio por minuto" style="width:100%;height:auto;display:block"><line x1="56" x2="506" y1="190.0" y2="190.0" stroke="var(--soft)"/><text x="48" y="194.0" text-anchor="end" font-size="12" fill="var(--mute)">0</text><line x1="56" x2="506" y1="110.0" y2="110.0" stroke="var(--soft)"/><text x="48" y="114.0" text-anchor="end" font-size="12" fill="var(--mute)">10</text><line x1="56" x2="506" y1="30.0" y2="30.0" stroke="var(--soft)"/><text x="48" y="34.0" text-anchor="end" font-size="12" fill="var(--mute)">20</text><text x="56.0" y="210" text-anchor="middle" font-size="12" fill="var(--mute)">0</text><text x="131.0" y="210" text-anchor="middle" font-size="12" fill="var(--mute)">5</text><text x="206.0" y="210" text-anchor="middle" font-size="12" fill="var(--mute)">10</text><text x="281.0" y="210" text-anchor="middle" font-size="12" fill="var(--mute)">15</text><text x="356.0" y="210" text-anchor="middle" font-size="12" fill="var(--mute)">20</text><text x="431.0" y="210" text-anchor="middle" font-size="12" fill="var(--mute)">25</text><text x="506.0" y="210" text-anchor="middle" font-size="12" fill="var(--mute)">30</text><text x="506" y="228" text-anchor="end" font-size="11" fill="var(--mute)">minutos</text><text x="56" y="14" font-size="12" fill="var(--mute)">latencia promedio (ms)</text><polyline points="56.0,122.8 71.0,122.7 86.0,123.9 101.0,119.3 116.0,121.0 131.0,124.2 146.0,121.3 161.0,125.4 176.0,123.6 191.0,122.3 206.0,119.8 221.0,123.1 236.0,124.8 251.0,121.4 266.0,119.1 281.0,118.8 296.0,118.8 311.0,119.8 326.0,119.7 341.0,117.0 356.0,120.4 371.0,121.4 386.0,121.8 401.0,117.5 416.0,121.3 431.0,121.8 446.0,120.7 461.0,122.2 476.0,119.0 491.0,120.2 506.0,120.1" fill="none" stroke="var(--hot)" stroke-width="1.8" stroke-linejoin="round"/></svg></div>
+   <div class="fig"><h3>Memoria de la API por minuto (MB)</h3><p class="mute">Máximo de cada minuto; muestreo cada 5 s.</p><svg viewBox="0 0 520 230" role="img" aria-label="Resistencia: memoria de la API por minuto" style="width:100%;height:auto;display:block"><line x1="56" x2="506" y1="190.0" y2="190.0" stroke="var(--soft)"/><text x="48" y="194.0" text-anchor="end" font-size="12" fill="var(--mute)">0</text><line x1="56" x2="506" y1="110.0" y2="110.0" stroke="var(--soft)"/><text x="48" y="114.0" text-anchor="end" font-size="12" fill="var(--mute)">100</text><line x1="56" x2="506" y1="30.0" y2="30.0" stroke="var(--soft)"/><text x="48" y="34.0" text-anchor="end" font-size="12" fill="var(--mute)">200</text><text x="56.0" y="210" text-anchor="middle" font-size="12" fill="var(--mute)">0</text><text x="131.0" y="210" text-anchor="middle" font-size="12" fill="var(--mute)">5</text><text x="206.0" y="210" text-anchor="middle" font-size="12" fill="var(--mute)">10</text><text x="281.0" y="210" text-anchor="middle" font-size="12" fill="var(--mute)">15</text><text x="356.0" y="210" text-anchor="middle" font-size="12" fill="var(--mute)">20</text><text x="431.0" y="210" text-anchor="middle" font-size="12" fill="var(--mute)">25</text><text x="506.0" y="210" text-anchor="middle" font-size="12" fill="var(--mute)">30</text><text x="506" y="228" text-anchor="end" font-size="11" fill="var(--mute)">minutos</text><text x="56" y="14" font-size="12" fill="var(--mute)">memoria (MB, working set)</text><polyline points="56.0,107.9 71.0,107.6 86.0,107.4 101.0,107.4 116.0,107.5 131.0,106.7 146.0,104.6 161.0,107.6 176.0,107.6 191.0,107.7 206.0,107.6 221.0,108.2 236.0,111.4 251.0,109.0 266.0,106.4 281.0,112.7 296.0,109.3 311.0,109.8 326.0,111.4 341.0,111.7 356.0,114.1 371.0,111.3 386.0,111.9 401.0,111.9 416.0,112.3 431.0,114.7 446.0,112.2 461.0,111.8 476.0,111.9 491.0,111.6 506.0,111.9" fill="none" stroke="var(--ink)" stroke-width="1.8" stroke-linejoin="round"/></svg></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="limite">
+ <div class="wrap two">
+  <div>
+   <h2>Límite: aprobado en la repetición</h2>
+   <p>Con el límite normal (100 solicitudes cada 60 s por IP), la API atendió exactamente 100 solicitudes: 2 de verificación inicial, 19 de <code>/health</code> y 79 de los recursos. A partir de ahí rechazó las 20.453 restantes con 429, todas con <code>Retry-After</code>, en 1,4 ms en promedio y sin errores. Rechazar es casi gratis: el p95 de un 429 fue de 2,2 ms, frente a 6,8 ms de una respuesta normal.</p><p>Al terminar, la herramienta esperó a que se liberara la cuota y <code>/health</code> respondió 200. La corrida duró 91 s. La memoria de la API pasó de 72 a 84 MB (máximo 91 MB), con un 3 % de CPU en promedio.</p>
+  </div>
+  <div>
+   <h3>Por qué la primera corrida (12:00) salió «Fallida»</h3>
+   <p>Al terminar, la herramienta comprueba que <code>/health</code> responda 200. Pero <code>/health</code> también pasa por el límite (hallazgo O-01), y la cuota acababa de agotarse, así que recibió 429 y lo contó como «sin respuesta 200». Los otros 4 criterios se cumplieron igual que en la repetición: 18.705 respuestas 429, todas con <code>Retry-After</code>, p95 de 2,3 ms y 0 errores.</p>
+   <p><b>Corrección aplicada</b> en <code>tests/Hermes.LoadTests/Cli.cs</code>: si la comprobación final recibe 429, espera lo que indique <code>Retry-After</code> (máximo 65 s) y vuelve a intentar. Con ese cambio, la repetición de las 12:13 pasó los 5 criterios.</p>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="hallazgos">
+ <div class="wrap">
+  <h2>Hallazgos y observaciones</h2>
+  <div class="find">
+   <h3>C-01 · Falso negativo en el escenario «límite» <small>Herramienta · corregido y verificado</small></h3>
+   <p>Descrito en la sección anterior. No es un defecto de Hermes. La repetición de las 12:13 confirmó la corrección: <code>/health</code> respondió 200 al terminar.</p>
+  </div>
+  <div class="find">
+   <h3>O-01 · <code>/health</code> está sujeto al límite de solicitudes <small>Observación · para el equipo de desarrollo</small></h3>
+   <p>El limitador es global (<code>GlobalLimiter</code> en <code>SecurityRegistration.cs</code>), así que <code>/health</code> y <code>/health/ready</code> consumen la misma cuota de 100 por minuto que los recursos. Si un cliente agota la cuota desde la misma IP que un monitor o un balanceador, las sondas de salud reciben 429 y la instancia puede marcarse como caída sin estarlo. Lo habitual es excluir esos endpoints del limitador (<code>DisableRateLimiting()</code>) o darles una política propia.</p>
+  </div>
+  <div class="find">
+   <h3>O-02 · El límite se reparte por IP de conexión <small>Observación · depende del despliegue</small></h3>
+   <p>La partición usa <code>Connection.RemoteIpAddress</code> y no hay configuración de <code>ForwardedHeaders</code>. Si Hermes se publica detrás de un proxy inverso o balanceador, todos los clientes llegan con la IP del proxy y compartirían una sola cuota de 100 solicitudes por minuto. Es un punto a confirmar con quien defina la infraestructura.</p>
+  </div>
+  <div class="find low">
+   <h3>O-03 · Pausa de unos 5 segundos con 300 usuarios <small>Observación · sin impacto en errores</small></h3>
+   <p>En los segundos 243 a 246 del escenario de estrés, el rendimiento cayó de unas 2.400 a entre 345 y 774 solicitudes por segundo, y la latencia promedio subió a 702 ms (máximo 1.227,5 ms). Se recuperó sola y la memoria pasó de 103 a 120 MB en ese momento. Por el patrón, podría ser una recolección de memoria grande o un ajuste del pool de hilos, o una pausa del propio equipo, pero no se puede confirmar con estos datos. No se repitió con 400 usuarios.</p>
+  </div>
+  <div class="find low">
+   <h3>O-04 · Techo de ~2.500 solicitudes por segundo con la API al 16 % de CPU <small>Observación · limitación de la medición</small></h3>
+   <p>El rendimiento no subió de 25 a 400 usuarios, y aun así el proceso de la API no pasó del 20 % de la CPU del equipo. El cuello de botella no parece ser la CPU de Hermes. Las causas posibles son tres:</p>
+   <ul>
+    <li>La herramienta de carga compite en el mismo equipo.</li>
+    <li>En modo sin datos, cada 503 lanza una excepción y escribe un log de nivel Warning en la consola (<code>HermesExceptionHandler</code>), y el registro en consola es lento con miles de mensajes por segundo.</li>
+    <li>Todas las solicitudes comparten una sola partición del limitador.</li>
+   </ul>
+   <p>Solo una medición con datos y con la herramienta en otro equipo puede separar estas causas.</p>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="siguiente">
+ <div class="wrap two">
+  <div>
+   <h2>Próximos pasos</h2>
+   <ol>
+    <li><b>Medir con datos.</b> Con SQL Server y <code>Hermes__Snapshots__RefreshOnStartup=true</code>, para que cada solicitud lea una página real y la cifre con Krypto. Esa es la medición que sirve para dimensionar.</li>
+    <li><b>Ejecutar la herramienta desde otro equipo</b> con <code>HERMES_LOAD_BASEURL</code>, o en un entorno de QA autorizado, para que la herramienta no compita por la CPU.</li>
+    <li><b>Validar O-01 y O-02 con desarrollo</b> antes de pasar a un ambiente con balanceador.</li>
+    <li><b>Acordar los umbrales.</b> Los criterios actuales (p95 ≤ 50 ms con 1 usuario, ≤ 200 ms con 50) son una propuesta inicial de QA.</li>
+   </ol>
+   <p class="mute" style="font-size:14px">Estado del <code>.env</code> al revisar los resultados: la línea <code>RateLimiting__PermitLimit</code> está comentada, así que la API ya usa el límite normal. Puede borrar las dos líneas temporales cuando quiera.</p>
+  </div>
+  <div>
+   <h3>Comandos</h3>
+<pre>cd C:\Canella_Avanza\Hermes\canellaAvanceHermes
+
+# con RateLimiting__PermitLimit=1000000 en el .env y la API reiniciada
+dotnet run --project tests/Hermes.LoadTests -c Release -- --escenario todos
+dotnet run --project tests/Hermes.LoadTests -c Release -- --escenario resistencia
+
+# con el límite normal (sin la línea en el .env), 60 s después de reiniciar
+dotnet run --project tests/Hermes.LoadTests -c Release -- --escenario limite</pre>
+   <p class="mute" style="font-size:14px">Resultados en <code>TestResults\Carga\&lt;escenario&gt;-&lt;fecha&gt;\</code> (<code>resumen.md</code>, <code>resumen.json</code>, <code>por-segundo.csv</code>).</p>
+  </div>
+ </div>
+</section>
+
+</body>
+</html>
