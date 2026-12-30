@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cobertura de código y ambiente Production Hermes</title>
+<meta name="claude:search" content="Informe de QA de la API Hermes del 29/12/2026: cobertura de código de los 508 métodos de prueba (líneas y ramas por proyecto, archivos con código sin probar y qué conviene probar), regresión completa y validación del ambiente Production (el .env se ignora, arranque con variables de entorno, pruebas de humo).">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#dff1f7);--card:light-dark(#ffffff,#0b3040);--soft:light-dark(#bfdde8,#16465a);--mute:light-dark(#3b5a67,#9cc3d2);--hot:#ff2e7e;--ok:light-dark(#0a7a4b,#5fd39b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:500;line-height:1.05;margin:0}
+h2{font-size:clamp(26px,3.2vw,36px);margin-bottom:.5em}
+h3{font-size:21px;margin:0 0 6px}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.alt{background:var(--card)}
+.scroll{overflow-x:auto}code{overflow-wrap:anywhere;font-family:ui-monospace,Consolas,monospace;font-size:14px}
+html{scroll-padding-top:72px}.mute{color:var(--mute)}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--soft);vertical-align:top}th{font-weight:600;font-size:14px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+pre{background:var(--card);border-radius:10px;padding:16px 18px;margin:0;font-size:13.5px;line-height:1.5;overflow-x:auto}
+.alt pre{background:var(--bg)}
+.tag{display:inline-block;background:var(--hot);color:#fff;font-weight:600;padding:4px 12px;border-radius:999px;font-size:14px;margin-bottom:14px}
+.pill{display:inline-block;font-weight:600;font-size:13px;padding:2px 10px;border-radius:999px;white-space:nowrap}
+.pill.ok{background:var(--ok);color:var(--card)}.pill.re{background:var(--hot);color:#fff}.pill.na{background:var(--soft);color:var(--ink)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px)}
+.hero h1{font-size:clamp(30px,4.2vw,50px);max-width:22ch}
+.meta{margin:14px 0 26px;font-size:14px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.kpi{background:var(--card);border-radius:12px;padding:18px 20px}
+.kpi b{display:block;font:500 clamp(34px,4.4vw,52px)/1 "Space Grotesk",sans-serif;margin-bottom:6px}
+.kpi span{font-size:14px;color:var(--mute)}
+.nav{display:flex;gap:18px;margin-top:28px;font-size:14px}.nav a{color:var(--ink);flex:none}
+.verdict{background:var(--ink);color:var(--bg)}.verdict h2,.verdict h3{color:var(--bg)}.verdict code{color:inherit}
+.verdict ol{margin:0;padding-left:1.2em}.verdict li{margin-bottom:10px}
+.fig{background:var(--card);border-radius:12px;padding:18px 18px 8px;margin:18px 0}
+.alt .fig{background:var(--bg)}
+.fig h3{font-size:17px}.fig p{font-size:14px;margin:0 0 8px}
+.find{border-left:4px solid var(--hot);padding:4px 0 4px 18px;margin:0 0 26px}
+.find.low{border-color:var(--soft)}
+.find h3 small{font:600 13px Inter,sans-serif;color:var(--mute);margin-left:8px}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band">
+ <div class="wrap hero">
+  <h1>Las pruebas de Hermes cubren el 96,7 % del código, y la API funciona igual en Production</h1>
+  <p class="meta mute">Cobertura con coverlet de los 508 métodos de prueba (779 casos) de Hermes.Api.Tests, Application.Tests e Infrastructure.Tests; las 17 pruebas de humo no cuentan porque corren contra la API en ejecución · ambiente Production local con variables de entorno, sin datos · 29/12/2026</p>
+  <div class="kpis">
+   <div class="kpi"><b>96,7 %</b><span>de líneas cubiertas: 2.027 de 2.096, sin contar el código generado</span></div>
+   <div class="kpi"><b>93,1 %</b><span>de ramas (decisiones if/switch) cubiertas: 634 de 681</span></div>
+   <div class="kpi"><b>779 / 779</b><span>casos aprobados en la regresión completa, con la corrección de SnapshotConsistencyTests</span></div>
+   <div class="kpi"><b>27 / 27</b><span>pruebas de humo aprobadas con la API en Production</span></div>
+  </div>
+  <nav class="nav scroll"><a href="#veredicto">Veredicto</a><a href="#cobertura">Cobertura</a><a href="#huecos">Código sin probar</a><a href="#production">Production</a><a href="#observaciones">Observaciones</a><a href="#siguiente">Próximos pasos</a></nav>
+ </div>
+</header>
+
+<section class="band verdict" id="veredicto">
+ <div class="wrap two">
+  <div>
+   <span class="tag">Aprobado · 4 pruebas nuevas recomendadas</span>
+   <h2>Cobertura alta, y casi todo lo que falta es código defensivo</h2>
+  </div>
+  <div>
+   <ol>
+    <li><b>Cobertura muy por encima de lo habitual.</b> Los cuatro proyectos superan el 94 % de líneas. Hermes.Contracts está al 100 %.</li>
+    <li><b>De las 69 líneas sin probar, la mayoría son defensivas:</b> constructores estándar de excepciones, comparaciones con nulos y ramas marcadas como inalcanzables en el propio código. Escribir pruebas para ellas solo subiría el porcentaje.</li>
+    <li><b>Hay 4 comportamientos reales sin prueba:</b> el refresco diario programado, tres caminos de falla del refresco de copias, la limpieza de extensiones en los errores y el aviso de arranque del <code>.env</code>. Son las pruebas nuevas que se recomiendan.</li>
+    <li><b>Production se comporta como debe.</b> El <code>.env</code> se ignora, la API arranca con variables de entorno, las 27 pruebas de humo pasan y ningún secreto aparece en la consola.</li>
+   </ol>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="cobertura">
+ <div class="wrap">
+  <h2>Cobertura por proyecto</h2>
+  <p class="mute">Une los tres reportes: si una línea la ejecuta cualquiera de los proyectos de prueba, cuenta como cubierta. Se excluye el código que genera el compilador (expresiones regulares y mensajes de log).</p>
+  <div class="scroll">
+  <table class="stack">
+   <thead><tr><th>Proyecto</th><th class="n">Líneas cubiertas</th><th class="n">% líneas</th><th class="n">Ramas cubiertas</th><th class="n">% ramas</th><th class="n">Archivos con huecos</th></tr></thead>
+   <tbody>
+    <tr><td><b>Hermes.Api</b></td><td class="n">537 / 551</td><td class="n">97,5 %</td><td class="n">170 / 182</td><td class="n">93,4 %</td><td class="n">6</td></tr>
+    <tr><td><b>Hermes.Application</b></td><td class="n">437 / 464</td><td class="n">94,2 %</td><td class="n">113 / 126</td><td class="n">89,7 %</td><td class="n">6</td></tr>
+    <tr><td><b>Hermes.Contracts</b></td><td class="n">44 / 44</td><td class="n">100 %</td><td class="n">4 / 4</td><td class="n">100 %</td><td class="n">0</td></tr>
+    <tr><td><b>Hermes.Infrastructure</b></td><td class="n">1.009 / 1.037</td><td class="n">97,3 %</td><td class="n">347 / 369</td><td class="n">94,0 %</td><td class="n">12</td></tr>
+    <tr><td><b>Total</b></td><td class="n"><b>2.027 / 2.096</b></td><td class="n"><b>96,7 %</b></td><td class="n"><b>634 / 681</b></td><td class="n"><b>93,1 %</b></td><td class="n"><b>24</b></td></tr>
+   </tbody>
+  </table>
+  </div>
+  <p class="mute" style="font-size:14px">Hermes.Application tiene el porcentaje más bajo porque concentra los constructores de excepciones y los comparadores con nulos (sección siguiente). Por proyecto de prueba, sin unir: Hermes.Api.Tests 76,5 %, Hermes.Application.Tests 87,1 % (solo Application y Contracts) e Hermes.Infrastructure.Tests 83,6 %.</p>
+ </div>
+</section>
+
+<section class="band alt" id="huecos">
+ <div class="wrap">
+  <h2>Código sin probar: qué conviene cubrir</h2>
+  <p>Revisé una por una las 69 líneas sin cubrir de los 24 archivos con huecos y las separé en tres grupos.</p>
+
+  <h3 style="margin-top:24px">Recomendado probar: 4 pruebas nuevas</h3>
+  <div class="scroll">
+  <table class="stack">
+   <thead><tr><th>Archivo</th><th>Qué no se prueba hoy</th><th>Prueba sugerida</th></tr></thead>
+   <tbody>
+    <tr><td><code>Infrastructure/Snapshots/SnapshotRefreshWorker.cs</code></td><td>La llamada del <b>ciclo programado</b> dentro del bucle del worker (línea 48). Las pruebas cubren el refresco al arrancar, pero nunca dejan pasar el tiempo hasta el refresco diario.</td><td>Con <code>FakeTimeProvider</code> (ya está en el repositorio), avanzar el reloj hasta la hora programada y verificar que se ejecuta un ciclo con disparador «Scheduled».</td></tr>
+    <tr><td><code>Infrastructure/Snapshots/SnapshotRefresher.cs</code></td><td>12 líneas, en tres caminos de falla: si falla construir o publicar la copia, se conserva la versión vigente (125–129); la detención de la API durante un refresco (159–161); el cargador devuelve <code>null</code> (199–202). Falta también la validación del constructor (47).</td><td>Un cargador falso que devuelve <code>null</code>, otro cuyo armado lanza una excepción (la versión anterior debe seguir publicada) y una detención durante el refresco (resultado <code>Cancelled</code>).</td></tr>
+    <tr><td><code>Api/Composition/ProblemDetailsRegistration.cs</code></td><td>La eliminación de cualquier extensión distinta de <code>traceId</code> (línea 64), que es una defensa para que no se filtre información en los errores. Tampoco se prueban los textos de un 4xx sin mapeo propio ni el mensaje por defecto (74 y 78).</td><td>Un <code>ProblemDetails</code> con una extensión extra debe salir solo con <code>traceId</code>, y un 418 debe recibir «Solicitud no válida.».</td></tr>
+    <tr><td><code>Api/Configuration/LocalDotEnvRegistration.cs</code></td><td>El aviso de arranque en Development (<code>LocalDotEnvNotice</code>), que informa cuántos valores cargó del <code>.env</code> y promete «nunca valores». También el caso de una configuración sin fuente de variables de entorno.</td><td>Ejecutar <code>StartAsync</code> con un logger de prueba y verificar que registra los conteos y los nombres ignorados, pero ningún valor.</td></tr>
+   </tbody>
+  </table>
+  </div>
+
+  <h3 style="margin-top:28px">Requiere SQL Server</h3>
+  <p><code>Infrastructure/Sql/SqlStoredProcedureExecutor.cs</code>: 8 líneas, 0 de 6 ramas. Es la ejecución real del procedimiento almacenado: abre la conexión, ejecuta y lee. Las pruebas usan ejecutores simulados, así que este código solo se cubre con una prueba de integración contra SQL. Queda dentro de las pruebas con datos pendientes.</p>
+
+  <h3 style="margin-top:28px">Defensivo: no conviene forzar pruebas</h3>
+  <div class="scroll">
+  <table class="stack">
+   <thead><tr><th>Archivo</th><th class="n">Líneas</th><th>Por qué</th></tr></thead>
+   <tbody>
+    <tr><td><code>Application/Snapshots/SnapshotExceptions.cs</code> y <code>Application/Abstractions/SourceContractException.cs</code></td><td class="n">15</td><td>Constructores estándar de excepción (vacío, con mensaje y con excepción interna). Los exige el analizador de .NET, pero Hermes no usa esas variantes.</td></tr>
+    <tr><td><code>Application/Snapshots/SnapshotOrders.cs</code></td><td class="n">7</td><td>Comparaciones con <code>null</code> en los comparadores de orden. Las copias nunca contienen registros nulos.</td></tr>
+    <tr><td><code>Infrastructure/Crypto/KryptoPayloadProtector.cs</code></td><td class="n">3</td><td>Fallas de Krypto al cifrar. El propio código marca una como inalcanzable con opciones válidas; la otra la evita la validación al arrancar.</td></tr>
+    <tr><td><code>Application/Models/BusinessDateRange.cs</code></td><td class="n">2</td><td>Error si el sistema no tiene la zona horaria de Guatemala. No se puede probar en Windows, pero importa al desplegar (observación P-04).</td></tr>
+    <tr><td>Otros 14 archivos</td><td class="n">9</td><td>Una línea o solo ramas: validaciones de argumentos, cancelaciones y ramas de seguridad (<code>SnapshotCursorCodec</code>, <code>ConfigureJwtBearerOptions</code>, <code>SnapshotPaginator</code>, <code>SnapshotMetrics</code>, <code>PayloadJson</code>, entre otros).</td></tr>
+   </tbody>
+  </table>
+  </div>
+  <p class="mute" style="font-size:14px">Si se agregan las 4 pruebas recomendadas, la cobertura de líneas quedaría cerca del 98 %. El detalle de los 24 archivos, con los números de línea, está en la hoja «Cobertura y Production» del inventario.</p>
+ </div>
+</section>
+
+<section class="band" id="production">
+ <div class="wrap">
+  <h2>Ambiente Production: aprobado en los tres pasos</h2>
+  <div class="scroll">
+  <table class="stack">
+   <thead><tr><th>Paso</th><th>Qué valida</th><th>Resultado</th></tr></thead>
+   <tbody>
+    <tr><td><b>A</b> · Arrancar en Production sin variables</td><td>Que en Production la API no lea el <code>.env</code></td><td><span class="pill ok">Aprobado</span> No arrancó: <code>OptionsValidationException</code> por JWT (emisor, audiencia y clave), cadena SQL y llave activa de Krypto. Falla al arrancar, con mensajes claros y sin mostrar valores.</td></tr>
+    <tr><td><b>B</b> · Arrancar con variables de entorno</td><td>El arranque como en un servidor real</td><td><span class="pill ok">Aprobado</span> <code>Hosting environment: Production</code> y <code>Now listening on: http://localhost:5000</code>. No aparece el aviso «Local .env file loaded», que solo existe en Development. El primer intento falló por las comillas de la cadena SQL (P-01).</td></tr>
+    <tr><td><b>C</b> · Pruebas de humo</td><td>Disponibilidad, seguridad y endpoints en Production</td><td><span class="pill ok">Aprobado</span> 27 de 27 en 1,06 s, con <code>HERMES_SMOKE_EXPECT_HSTS=false</code>.</td></tr>
+   </tbody>
+  </table>
+  </div>
+  <div class="two" style="margin-top:22px">
+   <p><b>Secretos:</b> busqué los valores del <code>.env</code> en la consola de la API y en el log de las pruebas de humo, sin mostrarlos. No aparece ninguno, ni siquiera «Server=» de la cadena de conexión. Los logs solo registran el tipo de cada rechazo (400 o 503).</p>
+   <p><b>HSTS:</b> la cabecera solo se envía por HTTPS y nunca a <code>localhost</code>, una regla del propio ASP.NET Core. Por eso, por HTTP en local, que no aparezca es lo correcto. La prueba de integración <code>TransportSecurityTests</code> ya cubre su presencia por HTTPS. Verla en vivo requiere un ambiente de QA con HTTPS y un nombre de servidor real.</p>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="observaciones">
+ <div class="wrap">
+  <h2>Observaciones</h2>
+  <div class="find">
+   <h3>P-01 · La cadena de conexión no debe llevar comillas como variable de entorno <small>Despliegue · documentación</small></h3>
+   <p>En el <code>.env</code> la cadena SQL está entre comillas, y el lector de Hermes las quita. Si alguien copia esa línea tal cual a una variable del servidor, la API no arranca («is not a valid SQL Server connection string»). Conviene anotarlo en la guía de despliegue o en <code>.env.example</code>.</p>
+  </div>
+  <div class="find low">
+   <h3>P-02 · Aviso «Failed to determine the https port for redirect» <small>Configuración · esperado en local</small></h3>
+   <p><code>UseHttpsRedirection</code> está activo siempre, pero en local solo hay HTTP, así que no redirige y deja este aviso al arrancar. En un servidor con HTTPS desaparece. Si Hermes se publica detrás de un proxy que termina TLS, hay que confirmar que esta redirección no choque con él (relacionado con O-02).</p>
+  </div>
+  <div class="find low">
+   <h3>P-03 · Cada consulta a <code>/health/ready</code> sin datos deja un log de error <small>Observabilidad · ruido</small></h3>
+   <p>Sin copias publicadas, cada sonda de disponibilidad registra «Health check resource-snapshots with status Unhealthy» con nivel <code>fail</code>. Si un balanceador consulta cada pocos segundos mientras se publica la primera copia del día, el log se llena de errores que no lo son. Es el comportamiento estándar de ASP.NET Core y se puede ajustar con el nivel de log de <code>DefaultHealthCheckService</code>.</p>
+  </div>
+  <div class="find low">
+   <h3>P-04 · La API necesita la zona horaria de Guatemala en el servidor <small>Despliegue</small></h3>
+   <p><code>BusinessDateRange</code> lanza un error si el sistema no tiene la zona «America/Guatemala» o su equivalente de Windows. Funciona en Windows, pero en una imagen de contenedor mínima sin datos de zonas horarias (paquete <code>tzdata</code>) fallaría. Hay que tenerlo en cuenta si se despliega en Docker.</p>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="siguiente">
+ <div class="wrap two">
+  <div>
+   <h2>Próximos pasos</h2>
+   <ol>
+    <li><b>Desarrollo o QA:</b> agregar las 4 pruebas recomendadas (refresco programado, fallas del refresco, extensiones de error y aviso del <code>.env</code>).</li>
+    <li><b>Desarrollo:</b> documentar P-01 y revisar P-03 y P-04 antes del primer despliegue.</li>
+    <li><b>QA, con SQL Server:</b> la prueba de integración del ejecutor de SP, las pruebas de humo con datos y la carga con Krypto.</li>
+    <li><b>QA, en un ambiente con HTTPS:</b> verificar HSTS en vivo con <code>HERMES_SMOKE_EXPECT_HSTS=true</code>.</li>
+   </ol>
+  </div>
+  <div>
+   <h3>Comandos usados</h3>
+<pre># Cobertura + regresión completa (raíz del repositorio)
+dotnet test --collect:"XPlat Code Coverage" --results-directory .\TestResults\Cobertura
+
+# Production: paso A sin variables, paso B con las variables del .env (sin comillas)
+$env:ASPNETCORE_ENVIRONMENT = 'Production'
+dotnet run -c Release --no-launch-profile --urls http://localhost:5000
+
+# Paso C: pruebas de humo
+$env:HERMES_SMOKE_BASEURL = 'http://localhost:5000'
+$env:HERMES_SMOKE_EXPECT_HSTS = 'false'
+dotnet test tests/Hermes.SmokeTests --logger "console;verbosity=detailed"</pre>
+   <p class="mute" style="font-size:14px">Evidencia: <code>TestResults\Cobertura\</code> (3 archivos coverage.cobertura.xml), Testing_Hermes_Cobertura.log, api-consola-production.txt, Testing_Hermes_Smoke_Production.log y el error del paso A.</p>
+  </div>
+ </div>
+</section>
+
+</body>
+</html>
