@@ -1,0 +1,21 @@
+npm notice run comisiones@0.0.0 test:humo
+npm notice run playwright test --grep @humo --project=escritorio --reporter=list
+[WebServer] npm notice run comisiones@0.0.0 dev
+[WebServer] npm notice run vite --port 5173 --strictPort
+[WebServer] file watcher error: EBUSY: resource busy or locked, watch 'C:\Canella_Avanza\v1\canellaAvanceFrontend\frontend\e2e\.vs\e2e\FileContentIndex\03c26b83-81cc-4bbf-a9ec-12747468f269.vsidx'
+[WebServer] file watcher error: EBUSY: resource busy or locked, watch 'C:\Canella_Avanza\v1\canellaAvanceFrontend\frontend\e2e\.vs\e2e\FileContentIndex\e24a8b46-520e-4e81-96b8-46b9c0217f14.vsidx'
+
+Running 10 tests using 1 worker
+
+  ok  1 [escritorio] ÔÇ║ e2e\00-humo.e2e.ts:56:3 ÔÇ║ Humo ┬À Frontend Comisiones ÔÇ║ H-01 ┬À la API json-demo est├í viva (GET /health/live = 200) @humo (43ms)
+  ok  2 [escritorio] ÔÇ║ e2e\00-humo.e2e.ts:61:3 ÔÇ║ Humo ┬À Frontend Comisiones ÔÇ║ H-02 ┬À el frontend responde y muestra la pantalla de inicio de sesi├│n @humo (1.3s)
+  ok  3 [escritorio] ÔÇ║ e2e\00-humo.e2e.ts:69:3 ÔÇ║ Humo ┬À Frontend Comisiones ÔÇ║ H-03 ┬À se puede iniciar sesi├│n con la cuenta de QA @humo (2.7s)
+  ok  4 [escritorio] ÔÇ║ e2e\00-humo.e2e.ts:76:3 ÔÇ║ Humo ┬À Frontend Comisiones ÔÇ║ H-04 ┬À C├ílculo carga el resumen de vendedores @humo (947ms)
+  ok  5 [escritorio] ÔÇ║ e2e\00-humo.e2e.ts:85:3 ÔÇ║ Humo ┬À Frontend Comisiones ÔÇ║ H-05 ┬À Par├ímetros ┬À Origen de Datos carga los vendedores @humo (956ms)
+  ok  6 [escritorio] ÔÇ║ e2e\00-humo.e2e.ts:97:3 ÔÇ║ Humo ┬À Frontend Comisiones ÔÇ║ H-06 ┬À Par├ímetros ┬À Tabla de Comisiones carga las tarifas @humo (980ms)
+  ok  7 [escritorio] ÔÇ║ e2e\00-humo.e2e.ts:111:3 ÔÇ║ Humo ┬À Frontend Comisiones ÔÇ║ H-07 ┬À Par├ímetros ┬À Campa├▒a de Bonos carga sin errores @humo (992ms)
+  ok  8 [escritorio] ÔÇ║ e2e\00-humo.e2e.ts:121:3 ÔÇ║ Humo ┬À Frontend Comisiones ÔÇ║ H-08 ┬À Administraci├│n carga los usuarios @humo (973ms)
+  ok  9 [escritorio] ÔÇ║ e2e\00-humo.e2e.ts:134:3 ÔÇ║ Humo ┬À Frontend Comisiones ÔÇ║ H-09 ┬À se puede cerrar sesi├│n @humo (991ms)
+  ok 10 [escritorio] ÔÇ║ e2e\00-humo.e2e.ts:139:3 ÔÇ║ Humo ┬À Frontend Comisiones ÔÇ║ H-10 ┬À el recorrido no tuvo errores de JavaScript ni respuestas 5xx de la API @humo (61ms)
+
+  10 passed (13.7s)
