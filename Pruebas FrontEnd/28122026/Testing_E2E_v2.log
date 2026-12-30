@@ -1,0 +1,36 @@
+npm notice run comisiones@0.0.0 test:e2e
+npm notice run playwright test --reporter=list,html
+[WebServer] npm notice run comisiones@0.0.0 dev
+[WebServer] npm notice run vite --port 5173 --strictPort
+[WebServer] file watcher error: EBUSY: resource busy or locked, watch 'C:\Canella_Avanza\v1\canellaAvanceFrontend\frontend\e2e\.vs\e2e\FileContentIndex\8d68c921-06c6-47d8-9ac9-c42bac858d10.vsidx'
+
+Running 21 tests using 1 worker
+
+  ok  1 [escritorio] ÔÇ║ e2e\01-acceso.e2e.ts:6:3 ÔÇ║ E2E ┬À Acceso ÔÇ║ la pantalla de inicio de sesi├│n muestra usuario, contrase├▒a y el bot├│n Ingresar (2.0s)
+  ok  2 [escritorio] ÔÇ║ e2e\01-acceso.e2e.ts:17:3 ÔÇ║ E2E ┬À Acceso ÔÇ║ sin usuario ni contrase├▒a muestra la validaci├│n del campo y no llama a la API (2.1s)
+  ok  3 [escritorio] ÔÇ║ e2e\01-acceso.e2e.ts:31:3 ÔÇ║ E2E ┬À Acceso ÔÇ║ una ruta protegida sin sesi├│n redirige al inicio de sesi├│n (1.2s)
+  ok  4 [escritorio] ÔÇ║ e2e\01-acceso.e2e.ts:37:3 ÔÇ║ E2E ┬À Acceso ÔÇ║ credenciales inv├ílidas muestran el mensaje de error y no abren sesi├│n (3.8s)
+  ok  5 [escritorio] ÔÇ║ e2e\01-acceso.e2e.ts:48:3 ÔÇ║ E2E ┬À Acceso ÔÇ║ con credenciales v├ílidas entra al M├│dulo de Comisiones (3.8s)
+  ok  6 [escritorio] ÔÇ║ e2e\01-acceso.e2e.ts:53:3 ÔÇ║ E2E ┬À Acceso ÔÇ║ cerrar sesi├│n vuelve al inicio de sesi├│n y las rutas privadas quedan cerradas (5.6s)
+  ok  7 [escritorio] ÔÇ║ e2e\01-acceso.e2e.ts:62:3 ÔÇ║ E2E ┬À Acceso ÔÇ║ al recargar la p├ígina se pide iniciar sesi├│n otra vez (el token vive solo en memoria) (4.7s)
+  ok  8 [escritorio] ÔÇ║ e2e\02-navegacion.e2e.ts:5:3 ÔÇ║ E2E ┬À Navegaci├│n ÔÇ║ el men├║ principal muestra C├ílculo, Par├ímetros y Administraci├│n (3.8s)
+  ok  9 [escritorio] ÔÇ║ e2e\02-navegacion.e2e.ts:15:3 ÔÇ║ E2E ┬À Navegaci├│n ÔÇ║ Par├ímetros abre Origen de Datos y permite cambiar de secci├│n (6.3s)
+  ok 10 [escritorio] ÔÇ║ e2e\02-navegacion.e2e.ts:35:3 ÔÇ║ E2E ┬À Navegaci├│n ÔÇ║ Configuraci├│n muestra la secci├│n como no disponible (4.6s)
+  ok 11 [escritorio] ÔÇ║ e2e\03-calculo.e2e.ts:18:3 ÔÇ║ E2E ┬À C├ílculo ÔÇ║ el resumen ┬½Ingresos Variables┬╗ lista vendedores con sus importes (4.7s)
+  ok 12 [escritorio] ÔÇ║ e2e\03-calculo.e2e.ts:28:3 ÔÇ║ E2E ┬À C├ílculo ÔÇ║ buscar por el nombre de un vendedor muestra ese vendedor (6.3s)
+  ok 13 [escritorio] ÔÇ║ e2e\03-calculo.e2e.ts:38:3 ÔÇ║ E2E ┬À C├ílculo ÔÇ║ el nombre del vendedor abre su detalle y se puede volver a la lista (6.4s)
+  ok 14 [escritorio] ÔÇ║ e2e\03-calculo.e2e.ts:52:3 ÔÇ║ E2E ┬À C├ílculo ÔÇ║ la vista Detalle lista facturas y descarga el Excel detalle-comisiones.xlsx (6.4s)
+  ok 15 [escritorio] ÔÇ║ e2e\03-calculo.e2e.ts:72:3 ÔÇ║ E2E ┬À C├ílculo ÔÇ║ la paginaci├│n avanza a la p├ígina 2 cuando hay m├ís de una p├ígina (5.5s)
+  ok 16 [escritorio] ÔÇ║ e2e\04-parametros.e2e.ts:14:3 ÔÇ║ E2E ┬À Par├ímetros ÔÇ║ Origen de Datos ┬À Usuario lista vendedores y su participaci├│n (4.7s)
+  ok 17 [escritorio] ÔÇ║ e2e\04-parametros.e2e.ts:22:3 ÔÇ║ E2E ┬À Par├ímetros ÔÇ║ Origen de Datos ┬À Factura lista las facturas del origen (5.5s)
+  ok 18 [escritorio] ÔÇ║ e2e\04-parametros.e2e.ts:29:3 ÔÇ║ E2E ┬À Par├ímetros ÔÇ║ la Tabla de Comisiones abre el detalle de una tarifa y descarga su PDF (7.3s)
+  ok 19 [escritorio] ÔÇ║ e2e\04-parametros.e2e.ts:57:3 ÔÇ║ E2E ┬À Par├ímetros ÔÇ║ Campa├▒a de Bonos lista las campa├▒as (5.6s)
+  ok 20 [escritorio] ÔÇ║ e2e\05-administracion.e2e.ts:5:3 ÔÇ║ E2E ┬À Administraci├│n ÔÇ║ Manejo de Usuarios lista los usuarios y permite buscarlos (6.4s)
+  ok 21 [movil] ÔÇ║ e2e\06-navegacion.movil.e2e.ts:5:3 ÔÇ║ E2E ┬À M├│vil ÔÇ║ en el tel├®fono el men├║ se abre en un panel y lleva a C├ílculo (5.6s)
+
+  21 passed (1.8m)
+
+To open last HTML report run:
+[36m[39m
+[36m  npx playwright show-report[39m
+[36m[39m

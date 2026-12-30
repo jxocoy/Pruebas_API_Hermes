@@ -1,0 +1,27 @@
+npm notice run comisiones@0.0.0 test:seguridad
+npm notice run playwright test --grep @seguridad --project=escritorio --reporter=list
+[WebServer] npm notice run comisiones@0.0.0 dev
+[WebServer] npm notice run vite --port 5173 --strictPort
+
+Running 17 tests using 1 worker
+
+  ok  1 [escritorio] ÔÇ║ e2e\07-seguridad.e2e.ts:131:3 ÔÇ║ Seguridad ┬À S1 ┬À Sesi├│n y autenticaci├│n ÔÇ║ S1-01 ┬À el token y la contrase├▒a no quedan en localStorage, sessionStorage, cookies ni URL @seguridad (6.9s)
+  ok  2 [escritorio] ÔÇ║ e2e\07-seguridad.e2e.ts:162:3 ÔÇ║ Seguridad ┬À S1 ┬À Sesi├│n y autenticaci├│n ÔÇ║ S1-02 ┬À el campo de contrase├▒a se vac├¡a al enviar el formulario @seguridad (4.1s)
+  ok  3 [escritorio] ÔÇ║ e2e\07-seguridad.e2e.ts:170:3 ÔÇ║ Seguridad ┬À S1 ┬À Sesi├│n y autenticaci├│n ÔÇ║ S1-03 ┬À despu├®s de cerrar sesi├│n, el bot├│n Atr├ís no muestra datos de la sesi├│n @seguridad (6.7s)
+  ok  4 [escritorio] ÔÇ║ e2e\07-seguridad.e2e.ts:182:3 ÔÇ║ Seguridad ┬À S1 ┬À Sesi├│n y autenticaci├│n ÔÇ║ S1-04 ┬À si la API rechaza el token a mitad del uso, se cierra la sesi├│n y se pide iniciarla @seguridad (5.9s)
+  ok  5 [escritorio] ÔÇ║ e2e\07-seguridad.e2e.ts:199:3 ÔÇ║ Seguridad ┬À S1 ┬À Sesi├│n y autenticaci├│n ÔÇ║ S1-05 ┬À ante el bloqueo por intentos fallidos (429) se informa el bloqueo y el tiempo de espera @seguridad (4.1s)
+  -   6 [escritorio] ÔÇ║ e2e\07-seguridad.e2e.ts:236:5 ÔÇ║ Seguridad ┬À S2 ┬À Autorizaci├│n por rol (cuenta viewer) ÔÇ║ S2-01 ┬À el men├║ no muestra Administraci├│n @seguridad
+  -   7 [escritorio] ÔÇ║ e2e\07-seguridad.e2e.ts:244:5 ÔÇ║ Seguridad ┬À S2 ┬À Autorizaci├│n por rol (cuenta viewer) ÔÇ║ S2-02 ┬À entrar por URL directa a Administraci├│n no muestra usuarios @seguridad
+  -   8 [escritorio] ÔÇ║ e2e\07-seguridad.e2e.ts:254:5 ÔÇ║ Seguridad ┬À S2 ┬À Autorizaci├│n por rol (cuenta viewer) ÔÇ║ S2-03 ┬À la Tabla de Comisiones no ofrece ┬½Nueva tarifa┬╗ @seguridad
+  ok  9 [escritorio] ÔÇ║ e2e\07-seguridad.e2e.ts:266:3 ÔÇ║ Seguridad ┬À S3 ┬À Inyecci├│n de c├│digo (XSS) ÔÇ║ S3-01 ┬À c├│digo en la b├║squeda de C├ílculo se trata como texto @seguridad (7.0s)
+  ok 10 [escritorio] ÔÇ║ e2e\07-seguridad.e2e.ts:278:3 ÔÇ║ Seguridad ┬À S3 ┬À Inyecci├│n de c├│digo (XSS) ÔÇ║ S3-02 ┬À c├│digo en las b├║squedas de Origen de Datos y Administraci├│n se trata como texto @seguridad (9.6s)
+  ok 11 [escritorio] ÔÇ║ e2e\07-seguridad.e2e.ts:302:3 ÔÇ║ Seguridad ┬À S3 ┬À Inyecci├│n de c├│digo (XSS) ÔÇ║ S3-03 ┬À un identificador o un periodo manipulados en la URL se rechazan sin ejecutar nada @seguridad (4.7s)
+  ok 12 [escritorio] ÔÇ║ e2e\07-seguridad.e2e.ts:314:3 ÔÇ║ Seguridad ┬À S3 ┬À Inyecci├│n de c├│digo (XSS) ÔÇ║ S3-04 ┬À c├│digo dentro de los datos que env├¡a la API se muestra como texto @seguridad (5.0s)
+  ok 13 [escritorio] ÔÇ║ e2e\07-seguridad.e2e.ts:327:3 ÔÇ║ Seguridad ┬À S3 ┬À Inyecci├│n de c├│digo (XSS) ÔÇ║ S3-05 ┬À el c├│digo fuente no inserta HTML sin escapar ni eval├║a c├│digo @seguridad (260ms)
+  ok 14 [escritorio] ÔÇ║ e2e\07-seguridad.e2e.ts:360:5 ÔÇ║ Seguridad ┬À S4 ┬À Inyecci├│n de f├│rmulas en el Excel exportado ÔÇ║ S4-01 ┬À un texto que empieza con ┬½=┬╗ se exporta como texto, no como f├│rmula @seguridad (6.8s)
+  ok 15 [escritorio] ÔÇ║ e2e\07-seguridad.e2e.ts:390:3 ÔÇ║ Seguridad ┬À S5 ┬À Informaci├│n expuesta ÔÇ║ S5-01 ┬À la consola del navegador no muestra el token ni la contrase├▒a @seguridad (5.9s)
+  ok 16 [escritorio] ÔÇ║ e2e\07-seguridad.e2e.ts:412:3 ÔÇ║ Seguridad ┬À S5 ┬À Informaci├│n expuesta ÔÇ║ S5-02 ┬À un error interno de la API se muestra con un mensaje gen├®rico, sin detalles t├®cnicos @seguridad (4.9s)
+  ok 17 [escritorio] ÔÇ║ e2e\07-seguridad.e2e.ts:430:3 ÔÇ║ Seguridad ┬À S5 ┬À Informaci├│n expuesta ÔÇ║ S5-03 ┬À el paquete de producci├│n (dist) no trae mapas de c├│digo ni secretos @seguridad (317ms)
+
+  3 skipped
+  14 passed (1.3m)
